@@ -7,6 +7,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      target: dev
     container_name: cmc-web-dev
     restart: unless-stopped
     env_file:
@@ -22,10 +23,11 @@ services:
       - ./src:/app/src:ro
       - ./public:/app/public:ro
       - ./package.json:/app/package.json:ro
-      - ./package-lock.json:/app/package-lock.json:ro
+      - ./pnpm-lock.yaml:/app/pnpm-lock.yaml:ro
+      - ./pnpm-workspace.yaml:/app/pnpm-workspace.yaml:ro
       - ./tsconfig.json:/app/tsconfig.json:ro
       - ./vite.config.ts:/app/vite.config.ts:ro
       - ./index.html:/app/index.html:ro
-    command: npm run dev
+    command: pnpm run dev
 
 # Sin base de datos en desarrollo del front: usa el back en localhost:4004

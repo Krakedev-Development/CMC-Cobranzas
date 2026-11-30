@@ -1,0 +1,20 @@
+# Dependencias y artefactos locales (nunca copiar al contexto de build)
+node_modules
+dist
+coverage
+
+# Control de versiones y CI
+.git
+.gitignore
+.github
+
+# Entornos y secretos
+.env
+.env.*
+
+# Documentación y configuración local
+docs
+*.md
+.vscode
+.idea
+*.log

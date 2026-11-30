@@ -1,30 +1,48 @@
+# syntax=docker/dockerfile:1
 # Multi-stage build for CMC Cobranzas Frontend (React 19 + Vite 8 + Nginx)
-# Etapa 1: Build Vite app
-FROM node:22-alpine AS builder
+
+# ---------------------------------------------------------------------------
+# Base: corepack habilita pnpm según "packageManager" de package.json
+# ---------------------------------------------------------------------------
+FROM node:22-alpine AS base
 WORKDIR /app
+RUN corepack enable
 
-# Install dependencies
-COPY package.json package-lock.json* ./
-RUN npm ci
+# ---------------------------------------------------------------------------
+# Dependencias
+# ---------------------------------------------------------------------------
+FROM base AS deps
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
 
-# Copy source code
+# ---------------------------------------------------------------------------
+# Desarrollo local (docker-compose.yml usa target: dev)
+# ---------------------------------------------------------------------------
+FROM deps AS dev
+COPY . .
+EXPOSE 5173
+CMD ["pnpm", "run", "dev"]
+
+# ---------------------------------------------------------------------------
+# Build de producción
+# ---------------------------------------------------------------------------
+FROM deps AS builder
 COPY . .
 
-# Build Vite app (variables de build se pasan via --build-arg)
+# Variables de Vite: se inlinean en el bundle, por eso van como build args.
 ARG VITE_API_BASE_URL
 ARG VITE_USE_REAL_API
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 ENV VITE_USE_REAL_API=${VITE_USE_REAL_API}
 
-RUN npm run build
+RUN pnpm run build
 
-# Etapa 2: Nginx para servir SPA
+# ---------------------------------------------------------------------------
+# Runtime: Nginx sirviendo la SPA
+# ---------------------------------------------------------------------------
 FROM nginx:alpine AS production
 
-# Copy built assets
 COPY --from=builder /app/dist /usr/share/nginx/html
-
-# Copy nginx config for SPA (history API fallback)
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 EXPOSE 80
