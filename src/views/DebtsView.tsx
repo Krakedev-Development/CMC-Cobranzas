@@ -98,6 +98,36 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
     return isLiquidada ? 'Contado (Liquidado)' : 'Contado (Pendiente)';
   };
 
+  const getFechaCompromisoEfectiva = (d: Debt, fin: ReturnType<typeof getDebtFinancials>): string => {
+    const isLiquidada = (fin?.saldoPendiente || 0) <= 0.001 || d.estado === 'pagada';
+    if (isLiquidada) return 'Liquidada';
+
+    if (d.cuotas && d.cuotas.length > 0) {
+      const totalAbonado = fin?.validPaymentsTotal || 0;
+      let acumulado = 0;
+      for (const cuota of d.cuotas) {
+        acumulado += cuota.monto;
+        if (totalAbonado < acumulado - 0.01) {
+          return cuota.fechaVencimiento;
+        }
+      }
+      return d.cuotas[d.cuotas.length - 1].fechaVencimiento;
+    }
+
+    if (d.plazoMeses && d.diaCorte) {
+      const now = new Date();
+      const targetDate = new Date(now.getFullYear(), now.getMonth() + 1, Math.min(30, d.diaCorte));
+      return targetDate.toISOString().slice(0, 10);
+    }
+
+    if (d.fechaCompromisoPago && d.fechaCompromisoPago.trim() !== '') {
+      return d.fechaCompromisoPago;
+    }
+
+    return '-';
+  };
+
+
   const handleExportDebtsExcel = () => {
     if (!canExport) return;
     const headers = [
@@ -126,7 +156,7 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
         product?.nombre || d.productoId,
         getModalidadCuotas(d, fin),
         d.fechaAdquisicion,
-        d.fechaCompromisoPago || "-",
+        getFechaCompromisoEfectiva(d, fin),
         d.diasMora || 0,
         d.precioNominalAplicado.toFixed(2),
         d.precioAcordado.toFixed(2),
@@ -163,7 +193,7 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
         product?.nombre || d.productoId,
         getModalidadCuotas(d, fin),
         d.fechaAdquisicion,
-        d.fechaCompromisoPago || "-",
+        getFechaCompromisoEfectiva(d, fin),
         `${d.diasMora || 0} d`,
         d.precioAcordado.toFixed(2),
         (fin?.validPaymentsTotal || 0).toFixed(2),
@@ -1469,7 +1499,11 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
         productoId: selectedProductId,
         fechaAdquisicion:
           saleFechaAdquisicion || new Date().toISOString().slice(0, 10),
-        fechaCompromisoPago: saleFechaCompromisoPago || undefined,
+        fechaCompromisoPago:
+          saleFechaCompromisoPago ||
+          (cuotasGeneradas && cuotasGeneradas.length > 0
+            ? cuotasGeneradas[0].fechaVencimiento
+            : undefined),
         precioNominalAplicado: precioNominal,
         precioAcordado: acordado,
         metodoPago: salePaymentMethod,
@@ -2152,11 +2186,21 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                               <span className="text-[10px] text-slate-400 font-normal">
                                 Inscripción: {debt.fechaAdquisicion}
                               </span>
-                              {debt.fechaCompromisoPago && (
-                                <span className="text-[10px] text-sky-700 bg-sky-50 px-1.5 py-0.5 rounded font-semibold border border-sky-200 w-fit">
-                                  Compromiso: {debt.fechaCompromisoPago}
-                                </span>
-                              )}
+                              {(() => {
+                                const effComp = getFechaCompromisoEfectiva(debt, fin);
+                                if (effComp === '-' || effComp === 'Liquidada') return null;
+                                const isVenc = effComp < todayStr;
+                                const isCuotas = (debt.plazoMeses && debt.plazoMeses > 1) || (debt.cuotas && debt.cuotas.length > 1);
+                                return (
+                                  <span className={`text-[10px] px-1.5 py-0.5 rounded font-semibold border w-fit ${
+                                    isVenc
+                                      ? 'text-rose-700 bg-rose-50 border-rose-200'
+                                      : 'text-sky-700 bg-sky-50 border-sky-200'
+                                  }`}>
+                                    {isCuotas ? `Próx. Cuota: ${effComp}` : `Compromiso: ${effComp}`}
+                                  </span>
+                                );
+                              })()}
                             </div>
                           </td>
                           <td className="py-3 px-4 whitespace-nowrap">
