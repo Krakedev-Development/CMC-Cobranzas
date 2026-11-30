@@ -24,24 +24,24 @@ Por defecto la API apunta a `http://localhost:3000`; define `VITE_API_BASE_URL` 
 
 ## Scripts disponibles
 
-| Script | Comando | Descripción |
-| --- | --- | --- |
-| `dev` | `vite --port=5173 --host=0.0.0.0` | Servidor de desarrollo en `http://localhost:5173`. |
-| `build` | `vite build` | Build de producción en `dist/`. |
-| `preview` | `vite preview` | Sirve el build de `dist/` (puerto por defecto de Vite: 4173). |
-| `clean` | `rm -rf dist server.js` | Elimina artefactos de build (sintaxis de shell Unix). |
-| `lint` | `eslint "src/**/*.{ts,tsx}" --fix` | ESLint sobre `src/`, con corrección automática en el lugar. |
-| `format` | `prettier --write .` | Formatea el proyecto con Prettier. |
+| Script    | Comando                            | Descripción                                                   |
+| --------- | ---------------------------------- | ------------------------------------------------------------- |
+| `dev`     | `vite --port=5173 --host=0.0.0.0`  | Servidor de desarrollo en `http://localhost:5173`.            |
+| `build`   | `vite build`                       | Build de producción en `dist/`.                               |
+| `preview` | `vite preview`                     | Sirve el build de `dist/` (puerto por defecto de Vite: 4173). |
+| `clean`   | `rm -rf dist server.js`            | Elimina artefactos de build (sintaxis de shell Unix).         |
+| `lint`    | `eslint "src/**/*.{ts,tsx}" --fix` | ESLint sobre `src/`, con corrección automática en el lugar.   |
+| `format`  | `prettier --write .`               | Formatea el proyecto con Prettier.                            |
 
 ## Variables de entorno
 
 El código solo lee las variables siguientes. Defínelas en un archivo `.env.local` (los archivos `.env*` están excluidos por `.gitignore`, salvo `.env.example`).
 
-| Variable | Obligatoria | Descripción |
-| --- | --- | --- |
-| `VITE_API_BASE_URL` | No | URL base de la API del backend, por ejemplo `https://<host-de-la-api>/api`. Tiene la máxima prioridad. |
-| `VITE_API_URL` | No | Fallback secundario por compatibilidad; solo se usa si `VITE_API_BASE_URL` no está definida. |
-| `DISABLE_HMR` | No | Variable del proceso de Node, no llega al bundle del cliente: con `"true"` desactiva HMR y el file watching de Vite. |
+| Variable            | Obligatoria | Descripción                                                                                                          |
+| ------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------- |
+| `VITE_API_BASE_URL` | No          | URL base de la API del backend, por ejemplo `https://<host-de-la-api>/api`. Tiene la máxima prioridad.               |
+| `VITE_API_URL`      | No          | Fallback secundario por compatibilidad; solo se usa si `VITE_API_BASE_URL` no está definida.                         |
+| `DISABLE_HMR`       | No          | Variable del proceso de Node, no llega al bundle del cliente: con `"true"` desactiva HMR y el file watching de Vite. |
 
 Orden de resolución de la URL base de la API (en `src/services/api.ts`):
 
