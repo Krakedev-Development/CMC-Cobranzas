@@ -3,7 +3,7 @@
 # Uso: bash vps-deploy-web.sh /tmp/cmc-web.tgz <release-id>
 #
 # Estructura esperada: /srv/docker/cmc/{compose.yml,.env,api/,web/}
-# La primera vez hay que crear el stack a mano (ver docs/DESPLIEGUE-VPS.md).
+# La primera vez hay que crear el stack a mano (ver deploy/DESPLIEGUE-VPS.md del repo CMC-Cobranzas-Backend).
 
 set -Eeuo pipefail
 
@@ -23,7 +23,10 @@ HEALTH_INTERVAL=5
 STAGE="inicio"
 
 compose() {
-  docker compose -f "$COMPOSE_FILE" --env-file "$STACK_DIR/.env" "$@"
+  # --project-name fijo: sin él, Compose deriva el proyecto del directorio
+  # de trabajo y los container_name explícitos entrarían en conflicto entre ejecuciones.
+  docker compose --project-name "${VPS_COMPOSE_PROJECT:-cmc}" \
+    -f "$COMPOSE_FILE" --env-file "$STACK_DIR/.env" "$@"
 }
 
 rollback_image() {
