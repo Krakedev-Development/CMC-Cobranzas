@@ -1,6 +1,6 @@
 // Types for Cobranzas, Conciliación Bancaria y Trazabilidad
 
-export type ClientStatus = 'activo' | 'inactivo';
+export type ClientStatus = "activo" | "inactivo";
 
 export interface Client {
   id: string;
@@ -17,7 +17,7 @@ export interface Client {
   updatedBy: string;
 }
 
-export type ProductStatus = 'activo' | 'inactivo';
+export type ProductStatus = "activo" | "inactivo";
 
 export interface Product {
   id: string;
@@ -31,7 +31,8 @@ export interface Product {
   updatedBy: string;
 }
 
-export type DebtStatus = 'pendiente' | 'parcial' | 'en_comprobacion' | 'pagada' | 'anulada';
+export type DebtStatus =
+  "pendiente" | "parcial" | "en_comprobacion" | "pagada" | "anulada";
 
 export interface Debt {
   id: string;
@@ -50,7 +51,7 @@ export interface Debt {
     numero: number;
     monto: number;
     fechaVencimiento: string;
-    estado: 'pendiente' | 'pagada' | 'vencida';
+    estado: "pendiente" | "pagada" | "vencida";
   }>;
   observaciones?: string;
   estado: DebtStatus;
@@ -60,15 +61,17 @@ export interface Debt {
   updatedBy: string;
 }
 
-export type PaymentMethod = 'transferencia' | 'efectivo' | 'tarjeta' | 'deposito' | 'otro';
-export type PaymentRegisterStatus = 'registrado' | 'pendiente_revision' | 'anulado';
+export type PaymentMethod =
+  "transferencia" | "efectivo" | "tarjeta" | "deposito" | "otro";
+export type PaymentRegisterStatus =
+  "registrado" | "pendiente_revision" | "anulado";
 export type ReconciliationStatus =
-  | 'pendiente'
-  | 'conciliado_auto'
-  | 'revision_manual'
-  | 'conciliado_manual'
-  | 'no_encontrado'
-  | 'con_diferencias';
+  | "pendiente"
+  | "conciliado_auto"
+  | "revision_manual"
+  | "conciliado_manual"
+  | "no_encontrado"
+  | "con_diferencias";
 
 export interface Payment {
   id: string;
@@ -94,8 +97,9 @@ export interface Payment {
   updatedBy: string;
 }
 
-export type VoucherType = 'comprobante_pago' | 'factura' | 'otro';
-export type AnalysisStatus = 'no_analizado' | 'analizado' | 'revision_requerida';
+export type VoucherType = "comprobante_pago" | "factura" | "otro";
+export type AnalysisStatus =
+  "no_analizado" | "analizado" | "revision_requerida";
 
 export interface ExtractedData {
   ordenante?: string;
@@ -120,7 +124,7 @@ export interface Voucher {
   nombreArchivo: string;
   tipoArchivo: string; // 'image/jpeg' | 'image/png' | 'application/pdf'
   fechaCarga: string;
-  entidadRelacionadaTipo: 'pago' | 'factura' | 'cliente';
+  entidadRelacionadaTipo: "pago" | "factura" | "cliente";
   entidadRelacionadaId: string;
   archivoDemoUrl?: string;
   archivoUrl?: string;
@@ -133,7 +137,8 @@ export interface Voucher {
   createdBy: string;
 }
 
-export type BankMovementStatus = 'sin_asignar' | 'conciliado' | 'duplicado' | 'revision';
+export type BankMovementStatus =
+  "sin_asignar" | "conciliado" | "duplicado" | "revision";
 
 export interface BankMovement {
   id: string;
@@ -152,8 +157,8 @@ export interface Reconciliation {
   id: string;
   pagoId: string;
   movimientoBancarioId: string;
-  tipo: 'automatica' | 'manual';
-  estado: 'conciliado' | 'anulado';
+  tipo: "automatica" | "manual";
+  estado: "conciliado" | "anulado";
   reglaCoincidencia: string;
   observacion?: string;
   fechaConciliacion: string;
@@ -161,7 +166,7 @@ export interface Reconciliation {
   createdAt: string;
 }
 
-export type InvoiceDocumentStatus = 'pendiente_registrar' | 'registrada';
+export type InvoiceDocumentStatus = "pendiente_registrar" | "registrada";
 
 export interface Invoice {
   id: string;
@@ -190,17 +195,17 @@ export interface PermissionSet {
 }
 
 export type ModuleName =
-  | 'dashboard'
-  | 'clientes'
-  | 'productos'
-  | 'deudas'
-  | 'pagos'
-  | 'flujo_efectivo'
-  | 'conciliacion'
-  | 'facturas'
-  | 'reportes'
-  | 'usuarios'
-  | 'auditoria';
+  | "dashboard"
+  | "clientes"
+  | "productos"
+  | "deudas"
+  | "pagos"
+  | "flujo_efectivo"
+  | "conciliacion"
+  | "facturas"
+  | "reportes"
+  | "usuarios"
+  | "auditoria";
 
 export type UserPermissions = Record<ModuleName, PermissionSet>;
 
@@ -209,7 +214,7 @@ export interface DemoUser {
   username: string;
   nombre: string;
   cargo: string;
-  estado: 'activo' | 'inactivo';
+  estado: "activo" | "inactivo";
   perfilBase?: string;
   permisos: UserPermissions;
   createdAt: string;
@@ -219,18 +224,18 @@ export interface DemoUser {
 }
 
 export type AuditAction =
-  | 'crear'
-  | 'modificar'
-  | 'anular'
-  | 'aprobar'
-  | 'importar'
-  | 'conciliar'
-  | 'deshacer_conciliacion'
-  | 'cargar_archivo'
-  | 'sustituir_archivo'
-  | 'cambiar_permisos'
-  | 'restaurar_demo'
-  | 'rechazado';
+  | "crear"
+  | "modificar"
+  | "anular"
+  | "aprobar"
+  | "importar"
+  | "conciliar"
+  | "deshacer_conciliacion"
+  | "cargar_archivo"
+  | "sustituir_archivo"
+  | "cambiar_permisos"
+  | "restaurar_demo"
+  | "rechazado";
 
 export interface AuditLog {
   id: string;
@@ -241,11 +246,11 @@ export interface AuditLog {
   accion: AuditAction;
   entidadTipo: string;
   entidadId: string;
-  resultado: 'exitoso' | 'rechazado' | 'fallido';
+  resultado: "exitoso" | "rechazado" | "fallido";
   valoresAnteriores?: Record<string, any>;
   valoresNuevos?: Record<string, any>;
   motivo?: string;
   aprobadorId?: string;
   reglaEjecutada?: string;
-  origen: 'interfaz' | 'importacion' | 'simulacion';
+  origen: "interfaz" | "importacion" | "simulacion";
 }

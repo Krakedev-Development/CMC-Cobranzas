@@ -1,7 +1,14 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { ModuleName } from '../../types';
-import { useApp } from '../../context/AppContext';
-import { Shield, Sparkles, ChevronRight, User, HelpCircle, RotateCcw, Bell, Clock, AlertTriangle, ArrowRight, Sun, Moon, LogOut } from 'lucide-react';
+import React, { useState, useMemo, useRef, useEffect } from "react";
+import { ModuleName } from "../../types";
+import { useApp } from "../../context/AppContext";
+import {
+  ChevronRight,
+  Bell,
+  ArrowRight,
+  Sun,
+  Moon,
+  LogOut,
+} from "lucide-react";
 
 interface TopHeaderProps {
   currentModule: ModuleName;
@@ -13,60 +20,74 @@ interface TopHeaderProps {
 
 const MODULE_TITLES: Record<ModuleName, { title: string; subtitle: string }> = {
   dashboard: {
-    title: 'Panel Principal de Cobranzas',
-    subtitle: 'Resumen de cartera educativa, recaudación, estados de conciliación y facturas',
+    title: "Panel Principal de Cobranzas",
+    subtitle:
+      "Resumen de cartera educativa, recaudación, estados de conciliación y facturas",
   },
   clientes: {
-    title: 'Gestión de Clientes',
-    subtitle: 'Ficha integral, historial de deudas, pagos, comprobantes y facturas asociadas',
+    title: "Gestión de Clientes",
+    subtitle:
+      "Ficha integral, historial de deudas, pagos, comprobantes y facturas asociadas",
   },
   productos: {
-    title: 'Catálogo de Programas y Productos',
-    subtitle: 'Configuración de programas educativos, precios nominales de lista y estados',
+    title: "Catálogo de Programas y Productos",
+    subtitle:
+      "Configuración de programas educativos, precios nominales de lista y estados",
   },
   deudas: {
-    title: 'Deudas, Adquisiciones y Registro de Pagos',
-    subtitle: 'Gestión unificada de cartera: asociación de productos, registro directo de pagos, facturas e historial de abonos',
+    title: "Deudas, Adquisiciones y Registro de Pagos",
+    subtitle:
+      "Gestión unificada de cartera: asociación de productos, registro directo de pagos, facturas e historial de abonos",
   },
   pagos: {
-    title: 'Deudas, Adquisiciones y Registro de Pagos',
-    subtitle: 'Gestión unificada de cartera: asociación de productos, registro directo de pagos, facturas e historial de abonos',
+    title: "Deudas, Adquisiciones y Registro de Pagos",
+    subtitle:
+      "Gestión unificada de cartera: asociación de productos, registro directo de pagos, facturas e historial de abonos",
   },
   flujo_efectivo: {
-    title: 'Flujo de Efectivo y Proyección de Cobranza',
-    subtitle: 'Comparativa mensual y semanal de cobranza proyectada vs. ejecutada y control de compromisos incumplidos',
+    title: "Flujo de Efectivo y Proyección de Cobranza",
+    subtitle:
+      "Comparativa mensual y semanal de cobranza proyectada vs. ejecutada y control de compromisos incumplidos",
   },
   conciliacion: {
-    title: 'Conciliación Bancaria',
-    subtitle: 'Cruce unívoco de extractos bancarios con pagos y resolución de casos dudosos',
+    title: "Conciliación Bancaria",
+    subtitle:
+      "Cruce unívoco de extractos bancarios con pagos y resolución de casos dudosos",
   },
   facturas: {
-    title: 'Facturas y Documentos',
-    subtitle: 'Registro documental de facturas físicas/externas vinculadas a deudas de clientes',
+    title: "Facturas y Documentos",
+    subtitle:
+      "Registro documental de facturas físicas/externas vinculadas a deudas de clientes",
   },
   reportes: {
-    title: 'Reportes y Analítica',
-    subtitle: 'Consultas de cartera, trazabilidad por cliente y exportación real a formato CSV',
+    title: "Reportes y Analítica",
+    subtitle:
+      "Consultas de cartera, trazabilidad por cliente y exportación real a formato CSV",
   },
   usuarios: {
-    title: 'Administración de Usuarios y Permisos',
-    subtitle: 'Gestión de usuarios y asignación granular de permisos por módulo y acción',
+    title: "Administración de Usuarios y Permisos",
+    subtitle:
+      "Gestión de usuarios y asignación granular de permisos por módulo y acción",
   },
   auditoria: {
-    title: 'Registro de Auditoría y Trazabilidad',
-    subtitle: 'Bitácora histórica inmutable de solo lectura con comparativa de valores antes/después',
+    title: "Registro de Auditoría y Trazabilidad",
+    subtitle:
+      "Bitácora histórica inmutable de solo lectura con comparativa de valores antes/después",
   },
 };
 
 export const TopHeader: React.FC<TopHeaderProps> = ({
   currentModule,
   onNavigateToModule,
-  isExpanded,
   isDark,
   onToggleTheme,
 }) => {
-  const { currentUser, debts, clients, products, getDebtFinancials, logout } = useApp();
-  const info = MODULE_TITLES[currentModule] || { title: 'Sistema de Cobranzas', subtitle: '' };
+  const { currentUser, debts, clients, products, getDebtFinancials, logout } =
+    useApp();
+  const info = MODULE_TITLES[currentModule] || {
+    title: "Sistema de Cobranzas",
+    subtitle: "",
+  };
 
   const [isAlertsOpen, setIsAlertsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -74,12 +95,15 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
         setIsAlertsOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   // Compute overdue debts
@@ -91,7 +115,11 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
       .map((debt) => {
         const fin = getDebtFinancials(debt.id);
         const saldo = fin?.saldoPendiente ?? debt.precioAcordado;
-        if (saldo <= 0.001 || debt.estado === 'pagada' || debt.estado === 'anulada') {
+        if (
+          saldo <= 0.001 ||
+          debt.estado === "pagada" ||
+          debt.estado === "anulada"
+        ) {
           return null;
         }
 
@@ -102,11 +130,16 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           if (debt.fechaCompromisoPago < todayStr) {
             const compDate = new Date(debt.fechaCompromisoPago);
             const diffTime = Math.max(0, today.getTime() - compDate.getTime());
-            const daysDelayed = Math.max(1, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
+            const daysDelayed = Math.max(
+              1,
+              Math.floor(diffTime / (1000 * 60 * 60 * 24)),
+            );
             return {
               debt,
               saldo,
-              daysDelayed: debt.diasMora ? Math.max(debt.diasMora, daysDelayed) : daysDelayed,
+              daysDelayed: debt.diasMora
+                ? Math.max(debt.diasMora, daysDelayed)
+                : daysDelayed,
               reason: `Compromiso de pago vencido (${debt.fechaCompromisoPago})`,
             };
           }
@@ -127,10 +160,16 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           let acumuladoEsperado = 0;
           for (const cuota of debt.cuotas) {
             acumuladoEsperado += cuota.monto;
-            if (cuota.fechaVencimiento < todayStr && totalAbonado < acumuladoEsperado - 0.01) {
+            if (
+              cuota.fechaVencimiento < todayStr &&
+              totalAbonado < acumuladoEsperado - 0.01
+            ) {
               const dueDate = new Date(cuota.fechaVencimiento);
               const diffTime = Math.max(0, today.getTime() - dueDate.getTime());
-              const daysDelayed = Math.max(1, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
+              const daysDelayed = Math.max(
+                1,
+                Math.floor(diffTime / (1000 * 60 * 60 * 24)),
+              );
               return {
                 debt,
                 saldo,
@@ -147,12 +186,22 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           const acqDate = new Date(debt.fechaAdquisicion);
           const isPastMonth =
             today.getFullYear() > acqDate.getFullYear() ||
-            (today.getFullYear() === acqDate.getFullYear() && today.getMonth() > acqDate.getMonth());
+            (today.getFullYear() === acqDate.getFullYear() &&
+              today.getMonth() > acqDate.getMonth());
 
           if (isPastMonth || currentDay > debt.diaCorte) {
-            const cutDate = new Date(today.getFullYear(), today.getMonth(), debt.diaCorte);
+            const cutDate = new Date(
+              today.getFullYear(),
+              today.getMonth(),
+              debt.diaCorte,
+            );
             if (today > cutDate) {
-              const daysDelayed = Math.max(1, Math.floor((today.getTime() - cutDate.getTime()) / (1000 * 60 * 60 * 24)));
+              const daysDelayed = Math.max(
+                1,
+                Math.floor(
+                  (today.getTime() - cutDate.getTime()) / (1000 * 60 * 60 * 24),
+                ),
+              );
               return {
                 debt,
                 saldo,
@@ -165,13 +214,15 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
 
         // 3. Deuda genérica tras 30 días:
         const acq = new Date(debt.fechaAdquisicion);
-        const daysSinceAcq = Math.floor((today.getTime() - acq.getTime()) / (1000 * 60 * 60 * 24));
+        const daysSinceAcq = Math.floor(
+          (today.getTime() - acq.getTime()) / (1000 * 60 * 60 * 24),
+        );
         if (daysSinceAcq > 30) {
           return {
             debt,
             saldo,
             daysDelayed: daysSinceAcq - 30,
-            reason: 'Pago de contado con más de 30 días de antigüedad',
+            reason: "Pago de contado con más de 30 días de antigüedad",
           };
         }
 
@@ -193,9 +244,13 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           <div className="flex items-center gap-2 text-xs text-slate-500 mb-0.5 font-medium">
             <span>Cobranzas & Trazabilidad</span>
             <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            <span className="top-header-breadcrumb text-slate-900 font-bold capitalize">{currentModule}</span>
+            <span className="top-header-breadcrumb text-slate-900 font-bold capitalize">
+              {currentModule}
+            </span>
           </div>
-          <h1 className="top-header-title text-xl font-bold text-slate-900 tracking-tight">{info.title}</h1>
+          <h1 className="top-header-title text-xl font-bold text-slate-900 tracking-tight">
+            {info.title}
+          </h1>
           <p className="text-xs text-slate-500 mt-0.5">{info.subtitle}</p>
         </div>
 
@@ -205,10 +260,16 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             type="button"
             onClick={onToggleTheme}
             className="p-2 rounded-xl border bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100 transition-all flex items-center justify-center"
-            title={isDark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
-            aria-label={isDark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
+            title={isDark ? "Cambiar a tema claro" : "Cambiar a tema oscuro"}
+            aria-label={
+              isDark ? "Cambiar a tema claro" : "Cambiar a tema oscuro"
+            }
           >
-            {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+            {isDark ? (
+              <Sun className="w-5 h-5" />
+            ) : (
+              <Moon className="w-5 h-5" />
+            )}
           </button>
 
           {/* CAMPANA DE ALERTA DE COBRANZAS EN EL TOPBAR */}
@@ -217,16 +278,18 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               onClick={() => setIsAlertsOpen(!isAlertsOpen)}
               className={`relative p-2 rounded-xl transition-all border flex items-center justify-center ${
                 overdueDebts.length > 0
-                  ? 'bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100 shadow-2xs'
-                  : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'
+                  ? "bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100 shadow-2xs"
+                  : "bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100"
               }`}
               title={
                 overdueDebts.length > 0
                   ? `${overdueDebts.length} cuentas con cuotas o pagos en retraso`
-                  : 'Sin alertas de mora activas'
+                  : "Sin alertas de mora activas"
               }
             >
-              <Bell className={`w-5 h-5 ${overdueDebts.length > 0 ? 'animate-bounce text-rose-600' : ''}`} />
+              <Bell
+                className={`w-5 h-5 ${overdueDebts.length > 0 ? "animate-bounce text-rose-600" : ""}`}
+              />
               {overdueDebts.length > 0 && (
                 <span className="absolute -top-1 -right-1 px-1.5 py-0.5 bg-rose-600 text-white rounded-full text-[10px] font-black border-2 border-white shadow-xs">
                   {overdueDebts.length}
@@ -243,7 +306,9 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                       <Bell className="w-4 h-4" />
                     </div>
                     <div>
-                      <h4 className="text-xs font-bold text-slate-900">Alertas de Pagos en Mora</h4>
+                      <h4 className="text-xs font-bold text-slate-900">
+                        Alertas de Pagos en Mora
+                      </h4>
                       <span className="text-[10px] text-slate-500">
                         {overdueDebts.length} cuotas/deudas vencidas
                       </span>
@@ -269,12 +334,17 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                           key={debt.id}
                           onClick={() => {
                             setIsAlertsOpen(false);
-                            if (onNavigateToModule) onNavigateToModule('deudas');
+                            if (onNavigateToModule)
+                              onNavigateToModule("deudas");
                           }}
                           className="p-3 hover:bg-slate-50 cursor-pointer transition-colors text-xs space-y-1"
                         >
                           <div className="flex items-center justify-between font-bold text-slate-900">
-                            <span>{cl ? `${cl.nombres} ${cl.apellidos}` : debt.clienteId}</span>
+                            <span>
+                              {cl
+                                ? `${cl.nombres} ${cl.apellidos}`
+                                : debt.clienteId}
+                            </span>
                             <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-200">
                               {daysDelayed}d retraso
                             </span>
@@ -283,7 +353,9 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                             {pr?.nombre || debt.productoId}
                           </div>
                           <div className="flex items-center justify-between text-[10px] pt-0.5 text-slate-400">
-                            <span className="text-rose-600 font-medium">{reason}</span>
+                            <span className="text-rose-600 font-medium">
+                              {reason}
+                            </span>
                             <span className="font-mono font-bold text-rose-700">
                               Saldo: ${saldo.toFixed(2)}
                             </span>
@@ -299,7 +371,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                     <button
                       onClick={() => {
                         setIsAlertsOpen(false);
-                        if (onNavigateToModule) onNavigateToModule('deudas');
+                        if (onNavigateToModule) onNavigateToModule("deudas");
                       }}
                       className="text-xs font-bold text-slate-900 hover:text-sky-600 inline-flex items-center gap-1 transition-colors"
                     >

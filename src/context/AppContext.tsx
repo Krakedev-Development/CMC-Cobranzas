@@ -1,4 +1,11 @@
-import React, { createContext, useContext, useState, useEffect, useMemo, ReactNode } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useMemo,
+  ReactNode,
+} from "react";
 import {
   Client,
   Product,
@@ -17,7 +24,7 @@ import {
   ExtractedData,
   AuditAction,
   PaymentMethod,
-} from '../types';
+} from "../types";
 import {
   INITIAL_CLIENTS,
   INITIAL_PRODUCTS,
@@ -30,17 +37,35 @@ import {
   INITIAL_USERS,
   INITIAL_AUDIT_LOGS,
   createFullPermissionSet,
-} from '../data/mockData';
-import { api, getStoredToken, clearStoredToken } from '../services/api';
-import { exportExecutiveExcel, exportExecutivePDF } from '../utils/executive-exporter';
+} from "../data/mockData";
+import { api, getStoredToken, clearStoredToken } from "../services/api";
+import {
+  exportExecutiveExcel,
+  exportExecutivePDF,
+} from "../utils/executive-exporter";
 
-const STORAGE_KEY = 'cobranzas_cmc_app_v2';
+const STORAGE_KEY = "cobranzas_cmc_app_v2";
 
 // Limpieza de datos antiguos de prueba en localStorage
-if (typeof window !== 'undefined') {
-  const OLD_STORAGE_PREFIXES = ['cobranzas_conciliacion_proto_v1', 'cobranzas_cmc_prod_v1'];
+if (typeof window !== "undefined") {
+  const OLD_STORAGE_PREFIXES = [
+    "cobranzas_conciliacion_proto_v1",
+    "cobranzas_cmc_prod_v1",
+  ];
   OLD_STORAGE_PREFIXES.forEach((prefix) => {
-    ['clients', 'products', 'debts', 'payments', 'vouchers', 'bankMovements', 'reconciliations', 'invoices', 'users', 'auditLogs', 'currentUserId'].forEach((k) => {
+    [
+      "clients",
+      "products",
+      "debts",
+      "payments",
+      "vouchers",
+      "bankMovements",
+      "reconciliations",
+      "invoices",
+      "users",
+      "auditLogs",
+      "currentUserId",
+    ].forEach((k) => {
       try {
         localStorage.removeItem(`${prefix}_${k}`);
       } catch {
@@ -52,17 +77,17 @@ if (typeof window !== 'undefined') {
 
 // Administrador inicial del sistema
 const DEFAULT_ADMIN: DemoUser = {
-  id: 'admin',
-  username: 'admin',
-  nombre: 'Administrador Principal',
-  cargo: 'Administrador del Sistema',
-  estado: 'activo',
-  perfilBase: 'Administrador',
+  id: "admin",
+  username: "admin",
+  nombre: "Administrador Principal",
+  cargo: "Administrador del Sistema",
+  estado: "activo",
+  perfilBase: "Administrador",
   permisos: createFullPermissionSet(),
   createdAt: new Date().toISOString(),
-  createdBy: 'sistema',
+  createdBy: "sistema",
   updatedAt: new Date().toISOString(),
-  updatedBy: 'sistema',
+  updatedBy: "sistema",
 };
 
 export interface DebtFinancialSummary {
@@ -118,20 +143,34 @@ interface AppContextType {
     valoresAnteriores?: Record<string, any>,
     valoresNuevos?: Record<string, any>,
     motivo?: string,
-    resultado?: 'exitoso' | 'rechazado' | 'fallido',
-    origen?: 'interfaz' | 'importacion' | 'simulacion',
+    resultado?: "exitoso" | "rechazado" | "fallido",
+    origen?: "interfaz" | "importacion" | "simulacion",
     aprobadorId?: string,
-    reglaEjecutada?: string
+    reglaEjecutada?: string,
   ) => void;
 
   // Clients
-  addClient: (data: Omit<Client, 'id' | 'createdAt' | 'createdBy' | 'updatedAt' | 'updatedBy'>) => Promise<Client>;
+  addClient: (
+    data: Omit<
+      Client,
+      "id" | "createdAt" | "createdBy" | "updatedAt" | "updatedBy"
+    >,
+  ) => Promise<Client>;
   updateClient: (id: string, data: Partial<Client>) => void;
   toggleClientStatus: (id: string) => void;
-  importClientsBulk: (newClients: Array<Omit<Client, 'id' | 'createdAt' | 'createdBy' | 'updatedAt' | 'updatedBy'>>) => { imported: number; duplicates: number };
+  importClientsBulk: (
+    newClients: Array<
+      Omit<Client, "id" | "createdAt" | "createdBy" | "updatedAt" | "updatedBy">
+    >,
+  ) => { imported: number; duplicates: number };
 
   // Products
-  addProduct: (data: Omit<Product, 'id' | 'createdAt' | 'createdBy' | 'updatedAt' | 'updatedBy'>) => Product;
+  addProduct: (
+    data: Omit<
+      Product,
+      "id" | "createdAt" | "createdBy" | "updatedAt" | "updatedBy"
+    >,
+  ) => Product;
   updateProduct: (id: string, data: Partial<Product>) => void;
 
   // Debts
@@ -146,10 +185,24 @@ interface AppContextType {
     metodoPago?: PaymentMethod;
     plazoMeses?: number;
     diaCorte?: number;
-    cuotas?: Array<{ numero: number; monto: number; fechaVencimiento: string; estado: 'pendiente' | 'pagada' | 'vencida' }>;
+    cuotas?: Array<{
+      numero: number;
+      monto: number;
+      fechaVencimiento: string;
+      estado: "pendiente" | "pagada" | "vencida";
+    }>;
     observaciones?: string;
   }) => Promise<Debt>;
-  importDebtsBulk: (items: Array<{ clienteId: string; productoId: string; fechaAdquisicion: string; precioNominal: number; precioAcordado: number; observaciones?: string }>) => number;
+  importDebtsBulk: (
+    items: Array<{
+      clienteId: string;
+      productoId: string;
+      fechaAdquisicion: string;
+      precioNominal: number;
+      precioAcordado: number;
+      observaciones?: string;
+    }>,
+  ) => number;
   getDebtFinancials: (debtId: string) => DebtFinancialSummary | null;
   getClientFinancials: (clientId: string) => ClientFinancialSummary | null;
 
@@ -160,7 +213,7 @@ interface AppContextType {
       clienteId: string;
       monto: number;
       fechaPago: string;
-      metodo: Payment['metodo'];
+      metodo: Payment["metodo"];
       bancoOrigen?: string;
       numeroTransaccion?: string;
       referencia?: string;
@@ -173,7 +226,7 @@ interface AppContextType {
       datosExtraidos?: ExtractedData;
     },
     initialDebt?: Debt,
-    file?: File
+    file?: File,
   ) => Promise<Payment>;
   cancelPayment: (paymentId: string, motivo: string) => void;
 
@@ -182,38 +235,78 @@ interface AppContextType {
   getVouchersForPayment: (paymentId: string) => Voucher[];
 
   // Reconciliation
-  runAutoReconciliation: () => { autoReconciled: number; diffFound: number; manualPending: number };
-  reconcileManually: (paymentId: string, bankMovementId: string, observacion?: string) => void;
+  runAutoReconciliation: () => {
+    autoReconciled: number;
+    diffFound: number;
+    manualPending: number;
+  };
+  reconcileManually: (
+    paymentId: string,
+    bankMovementId: string,
+    observacion?: string,
+  ) => void;
   undoReconciliation: (reconciliationId: string, motivo: string) => void;
-  importBankMovements: (movements: Array<Omit<BankMovement, 'id' | 'estado' | 'archivoImportacionId'>>) => {
+  importBankMovements: (
+    movements: Array<
+      Omit<BankMovement, "id" | "estado" | "archivoImportacionId">
+    >,
+  ) => {
     inserted: number;
     duplicates: number;
   };
 
   // Invoices
-  registerInvoice: (data: { clienteId: string; deudaId?: string; numeroFactura: string; fechaFactura: string; monto?: number; nombreArchivo?: string; observaciones?: string }) => Invoice;
+  registerInvoice: (data: {
+    clienteId: string;
+    deudaId?: string;
+    numeroFactura: string;
+    fechaFactura: string;
+    monto?: number;
+    nombreArchivo?: string;
+    observaciones?: string;
+  }) => Invoice;
   updateInvoice: (id: string, data: Partial<Invoice>) => void;
 
   // Users & Permissions
-  addUser: (data: Omit<DemoUser, 'id' | 'createdAt' | 'createdBy' | 'updatedAt' | 'updatedBy'>) => DemoUser;
+  addUser: (
+    data: Omit<
+      DemoUser,
+      "id" | "createdAt" | "createdBy" | "updatedAt" | "updatedBy"
+    >,
+  ) => DemoUser;
   updateUser: (id: string, data: Partial<DemoUser>) => void;
-  updateUserPermissions: (userId: string, permissions: UserPermissions, motivo?: string) => void;
+  updateUserPermissions: (
+    userId: string,
+    permissions: UserPermissions,
+    motivo?: string,
+  ) => void;
 
   // Utility
-  exportToCSV: (filename: string, headers: string[], rows: (string | number | undefined | null)[][]) => void;
-  exportToPDF: (title: string, headers: string[], rows: (string | number | undefined | null)[][], subtitle?: string) => void;
+  exportToCSV: (
+    filename: string,
+    headers: string[],
+    rows: (string | number | undefined | null)[][],
+  ) => void;
+  exportToPDF: (
+    title: string,
+    headers: string[],
+    rows: (string | number | undefined | null)[][],
+    subtitle?: string,
+  ) => void;
   printPaymentReceipt: (
     payment: Payment,
     client?: Client,
     debt?: Debt,
     product?: Product,
-    saldoActual?: number
+    saldoActual?: number,
   ) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
-export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+export const AppProvider: React.FC<{ children: ReactNode }> = ({
+  children,
+}) => {
   // Load saved state or default
   const [clients, setClients] = useState<Client[]>(() => {
     const saved = localStorage.getItem(`${STORAGE_KEY}_clients`);
@@ -245,10 +338,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return saved ? JSON.parse(saved) : INITIAL_BANK_MOVEMENTS;
   });
 
-  const [reconciliations, setReconciliations] = useState<Reconciliation[]>(() => {
-    const saved = localStorage.getItem(`${STORAGE_KEY}_reconciliations`);
-    return saved ? JSON.parse(saved) : INITIAL_RECONCILIATIONS;
-  });
+  const [reconciliations, setReconciliations] = useState<Reconciliation[]>(
+    () => {
+      const saved = localStorage.getItem(`${STORAGE_KEY}_reconciliations`);
+      return saved ? JSON.parse(saved) : INITIAL_RECONCILIATIONS;
+    },
+  );
 
   const [invoices, setInvoices] = useState<Invoice[]>(() => {
     const saved = localStorage.getItem(`${STORAGE_KEY}_invoices`);
@@ -267,7 +362,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const [currentUserId, setCurrentUserIdState] = useState<string>(() => {
     const saved = localStorage.getItem(`${STORAGE_KEY}_currentUserId`);
-    return saved || 'admin';
+    return saved || "admin";
   });
 
   const [isNavPinned, setIsNavPinnedState] = useState<boolean>(() => {
@@ -277,10 +372,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // Current user resolution
   const currentUser = useMemo(() => {
-    return users.find((u) => u.id === currentUserId || u.username === currentUserId) || users[0];
+    return (
+      users.find(
+        (u) => u.id === currentUserId || u.username === currentUserId,
+      ) || users[0]
+    );
   }, [users, currentUserId]);
 
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => !!getStoredToken());
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(
+    () => !!getStoredToken(),
+  );
   const [isLoadingAuth, setIsLoadingAuth] = useState<boolean>(true);
 
   // Sincronización completa con el Backend (PostgreSQL) si está disponible
@@ -290,23 +391,28 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       const usersRes = await api.getUsers({ limit: 100 }).catch(() => null);
       if (usersRes?.items?.length) {
         const backendMapped: DemoUser[] = usersRes.items.map((bu) => {
-          const perfil = bu.rol === 'ADMIN' ? 'Administrador'
-            : bu.rol === 'SUPERVISOR' ? 'Supervisor'
-            : bu.rol === 'AUDITOR' ? 'Auditor'
-            : 'Cobranzas';
+          const perfil =
+            bu.rol === "ADMIN"
+              ? "Administrador"
+              : bu.rol === "SUPERVISOR"
+                ? "Supervisor"
+                : bu.rol === "AUDITOR"
+                  ? "Auditor"
+                  : "Cobranzas";
 
           return {
             id: bu.id,
             username: bu.username,
             nombre: bu.nombre,
             cargo: bu.cargo,
-            estado: bu.estado.toLowerCase() as 'activo' | 'inactivo',
+            estado: bu.estado.toLowerCase() as "activo" | "inactivo",
             perfilBase: perfil,
-            permisos: (bu.permisos as UserPermissions) || createFullPermissionSet(),
+            permisos:
+              (bu.permisos as UserPermissions) || createFullPermissionSet(),
             createdAt: bu.createdAt,
-            createdBy: 'backend',
+            createdBy: "backend",
             updatedAt: bu.updatedAt,
-            updatedBy: 'backend',
+            updatedBy: "backend",
           };
         });
         setUsers(backendMapped);
@@ -322,29 +428,31 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           apellidos: c.apellidos,
           telefono: c.telefono,
           correo: c.correo,
-          estado: c.estado.toLowerCase() as 'activo' | 'inactivo',
-          notas: c.notas || '',
+          estado: c.estado.toLowerCase() as "activo" | "inactivo",
+          notas: c.notas || "",
           createdAt: c.createdAt,
-          createdBy: 'backend',
+          createdBy: "backend",
           updatedAt: c.updatedAt,
-          updatedBy: 'backend',
+          updatedBy: "backend",
         }));
         setClients(mappedClients);
       }
 
       // 3. Productos
-      const productsRes = await api.getProducts({ take: 200 }).catch(() => null);
+      const productsRes = await api
+        .getProducts({ take: 200 })
+        .catch(() => null);
       if (productsRes?.items) {
         const mappedProducts: Product[] = productsRes.items.map((p) => ({
           id: p.id,
           nombre: p.nombre,
           descripcion: p.descripcion,
           precioNominal: p.precioNominal,
-          estado: p.estado.toLowerCase() as 'activo' | 'inactivo',
+          estado: p.estado.toLowerCase() as "activo" | "inactivo",
           createdAt: p.createdAt,
-          createdBy: 'backend',
+          createdBy: "backend",
           updatedAt: p.updatedAt,
-          updatedBy: 'backend',
+          updatedBy: "backend",
         }));
         setProducts(mappedProducts);
       }
@@ -360,16 +468,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           precioNominalAplicado: d.precioNominalAplicado,
           precioAcordado: d.precioAcordado,
           saldoInicial: d.saldoInicial,
-          metodoPago: (d.metodoPago?.toLowerCase() as PaymentMethod) || 'transferencia',
+          metodoPago:
+            (d.metodoPago?.toLowerCase() as PaymentMethod) || "transferencia",
           plazoMeses: d.plazoMeses || 1,
           diaCorte: d.diaCorte || 15,
           cuotas: d.cuotas || undefined,
           observaciones: d.observaciones || undefined,
-          estado: d.estado.toLowerCase() as 'pendiente' | 'parcial' | 'pagada' | 'anulada',
+          estado: d.estado.toLowerCase() as
+            "pendiente" | "parcial" | "pagada" | "anulada",
           createdAt: d.createdAt,
-          createdBy: 'backend',
+          createdBy: "backend",
           updatedAt: d.updatedAt,
-          updatedBy: 'backend',
+          updatedBy: "backend",
         }));
         setDebts(mappedDebts);
       }
@@ -383,23 +493,29 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           clienteId: pay.clienteId,
           monto: pay.monto,
           fechaPago: pay.fechaPago,
-          metodo: (pay.metodo?.toLowerCase() as PaymentMethod) || 'transferencia',
+          metodo:
+            (pay.metodo?.toLowerCase() as PaymentMethod) || "transferencia",
           bancoOrigen: pay.bancoOrigen || undefined,
           numeroTransaccion: pay.numeroTransaccion || undefined,
           referencia: pay.referencia || undefined,
           comprobanteId: pay.comprobanteUrl || undefined,
-          estadoRegistro: (pay.estadoRegistro?.toLowerCase() as any) || 'registrado',
-          estadoConciliacion: (pay.estadoConciliacion?.toLowerCase() as any) || 'pendiente',
+          estadoRegistro:
+            (pay.estadoRegistro?.toLowerCase() as any) || "registrado",
+          estadoConciliacion:
+            (pay.estadoConciliacion?.toLowerCase() as any) || "pendiente",
           observaciones: pay.observaciones || undefined,
           createdAt: pay.createdAt,
-          createdBy: 'backend',
+          createdBy: "backend",
           updatedAt: pay.updatedAt,
-          updatedBy: 'backend',
+          updatedBy: "backend",
         }));
         setPayments(mappedPayments);
       }
     } catch (e) {
-      console.warn('Sincronización con backend completada con advertencias:', e);
+      console.warn(
+        "Sincronización con backend completada con advertencias:",
+        e,
+      );
     }
   };
 
@@ -447,19 +563,25 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       }
     } catch (err: any) {
       const cleanUser = usernameOrEmail.trim().toLowerCase();
-      const isAdminUser = cleanUser === 'admin' || cleanUser === 'admin@clearminds.com';
-      const isDefaultPass = password === 'Admin123*' || password === 'admin';
+      const isAdminUser =
+        cleanUser === "admin" || cleanUser === "admin@clearminds.com";
+      const isDefaultPass = password === "Admin123*" || password === "admin";
 
       // Acceso de contingencia para demostración ante clientes si PostgreSQL está detenido
       if (isAdminUser && isDefaultPass) {
         setIsAuthenticated(true);
-        setCurrentUserIdState('admin');
+        setCurrentUserIdState("admin");
         return;
       }
 
-      const errMsg = err?.message || '';
-      if (errMsg.includes('500') || errMsg.toLowerCase().includes('internal server error')) {
-        throw new Error('La base de datos PostgreSQL local no está conectada. Inicie el servicio postgresql-x64-18 en Windows.');
+      const errMsg = err?.message || "";
+      if (
+        errMsg.includes("500") ||
+        errMsg.toLowerCase().includes("internal server error")
+      ) {
+        throw new Error(
+          "La base de datos PostgreSQL local no está conectada. Inicie el servicio postgresql-x64-18 en Windows.",
+        );
       }
       throw err;
     }
@@ -469,7 +591,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     await api.logout();
     clearStoredToken();
     setIsAuthenticated(false);
-    setCurrentUserIdState('admin');
+    setCurrentUserIdState("admin");
   };
 
   // Sync state to LocalStorage
@@ -494,11 +616,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   }, [vouchers]);
 
   useEffect(() => {
-    localStorage.setItem(`${STORAGE_KEY}_bankMovements`, JSON.stringify(bankMovements));
+    localStorage.setItem(
+      `${STORAGE_KEY}_bankMovements`,
+      JSON.stringify(bankMovements),
+    );
   }, [bankMovements]);
 
   useEffect(() => {
-    localStorage.setItem(`${STORAGE_KEY}_reconciliations`, JSON.stringify(reconciliations));
+    localStorage.setItem(
+      `${STORAGE_KEY}_reconciliations`,
+      JSON.stringify(reconciliations),
+    );
   }, [reconciliations]);
 
   useEffect(() => {
@@ -526,7 +654,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   // Helper for generating current timestamp format YYYY-MM-DD HH:MM:SS
   const getNowString = () => {
     const now = new Date();
-    const pad = (n: number) => n.toString().padStart(2, '0');
+    const pad = (n: number) => n.toString().padStart(2, "0");
     return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
   };
 
@@ -539,10 +667,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     valoresAnteriores?: Record<string, any>,
     valoresNuevos?: Record<string, any>,
     motivo?: string,
-    resultado: 'exitoso' | 'rechazado' | 'fallido' = 'exitoso',
-    origen: 'interfaz' | 'importacion' | 'simulacion' = 'interfaz',
+    resultado: "exitoso" | "rechazado" | "fallido" = "exitoso",
+    origen: "interfaz" | "importacion" | "simulacion" = "interfaz",
     aprobadorId?: string,
-    reglaEjecutada?: string
+    reglaEjecutada?: string,
   ) => {
     const newLog: AuditLog = {
       id: `aud-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
@@ -575,37 +703,43 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setReconciliations(INITIAL_RECONCILIATIONS);
     setInvoices(INITIAL_INVOICES);
     setUsers(INITIAL_USERS);
-    setCurrentUserIdState('admin');
+    setCurrentUserIdState("admin");
 
     const resetAuditLog: AuditLog = {
       id: `aud-${Date.now()}`,
       fechaHora: getNowString(),
-      usuarioId: 'admin',
-      usuarioNombre: 'Administrador CMC',
-      modulo: 'sistema',
-      accion: 'restaurar_demo',
-      entidadTipo: 'sistema',
-      entidadId: 'data-root',
-      resultado: 'exitoso',
-      motivo: 'Restauración confirmada de datos con relaciones coherentes.',
-      origen: 'interfaz',
+      usuarioId: "admin",
+      usuarioNombre: "Administrador CMC",
+      modulo: "sistema",
+      accion: "restaurar_demo",
+      entidadTipo: "sistema",
+      entidadId: "data-root",
+      resultado: "exitoso",
+      motivo: "Restauración confirmada de datos con relaciones coherentes.",
+      origen: "interfaz",
     };
 
     setAuditLogs([resetAuditLog, ...INITIAL_AUDIT_LOGS]);
   };
 
   // Permissions check
-  const hasPermission = (module: ModuleName, action: keyof PermissionSet): boolean => {
-    if (!currentUser || currentUser.estado === 'inactivo') return false;
+  const hasPermission = (
+    module: ModuleName,
+    action: keyof PermissionSet,
+  ): boolean => {
+    if (!currentUser || currentUser.estado === "inactivo") return false;
     // Admin has verified full permissions
     const isAdmin =
-      currentUser.username === 'admin' ||
-      currentUser.perfilBase === 'Administrador' ||
-      currentUser.cargo?.toLowerCase().includes('administrador') ||
-      (currentUser as any).rol === 'ADMIN';
+      currentUser.username === "admin" ||
+      currentUser.perfilBase === "Administrador" ||
+      currentUser.cargo?.toLowerCase().includes("administrador") ||
+      (currentUser as any).rol === "ADMIN";
 
     if (isAdmin) {
-      if (module === 'auditoria' && (action === 'modificar' || action === 'eliminar' || action === 'crear')) {
+      if (
+        module === "auditoria" &&
+        (action === "modificar" || action === "eliminar" || action === "crear")
+      ) {
         return false; // Audit is strictly read-only for everyone!
       }
       return true;
@@ -616,9 +750,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   // --- CLIENT OPERATIONS ---
-  const addClient = async (data: Omit<Client, 'id' | 'createdAt' | 'createdBy' | 'updatedAt' | 'updatedBy'>): Promise<Client> => {
+  const addClient = async (
+    data: Omit<
+      Client,
+      "id" | "createdAt" | "createdBy" | "updatedAt" | "updatedBy"
+    >,
+  ): Promise<Client> => {
     const now = getNowString();
-    let realId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `cli-${Date.now().toString().slice(-4)}`;
+    let realId =
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `cli-${Date.now().toString().slice(-4)}`;
 
     try {
       const created = await api.createClient({
@@ -627,14 +769,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         apellidos: data.apellidos,
         telefono: data.telefono,
         correo: data.correo,
-        estado: data.estado === 'activo' ? 'ACTIVO' : 'INACTIVO',
+        estado: data.estado === "activo" ? "ACTIVO" : "INACTIVO",
         notas: data.notas,
       });
       if (created?.id) {
         realId = created.id;
       }
     } catch (e) {
-      console.warn('Error sincronizando cliente con backend PostgreSQL:', e);
+      console.warn("Error sincronizando cliente con backend PostgreSQL:", e);
     }
 
     const newClient: Client = {
@@ -647,11 +789,19 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     };
 
     setClients((prev) => [newClient, ...prev.filter((c) => c.id !== realId)]);
-    logAudit('clientes', 'crear', 'cliente', realId, undefined, {
-      cedula: newClient.cedula,
-      nombres: `${newClient.nombres} ${newClient.apellidos}`,
-      telefono: newClient.telefono,
-    }, 'Creación individual de cliente registrada en PostgreSQL');
+    logAudit(
+      "clientes",
+      "crear",
+      "cliente",
+      realId,
+      undefined,
+      {
+        cedula: newClient.cedula,
+        nombres: `${newClient.nombres} ${newClient.apellidos}`,
+        telefono: newClient.telefono,
+      },
+      "Creación individual de cliente registrada en PostgreSQL",
+    );
 
     return newClient;
   };
@@ -660,34 +810,57 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const existing = clients.find((c) => c.id === id);
     if (!existing) return;
     const now = getNowString();
-    const updated = { ...existing, ...data, updatedAt: now, updatedBy: currentUser.username };
+    const updated = {
+      ...existing,
+      ...data,
+      updatedAt: now,
+      updatedBy: currentUser.username,
+    };
 
     setClients((prev) => prev.map((c) => (c.id === id ? updated : c)));
-    logAudit('clientes', 'modificar', 'cliente', id, existing, updated, 'Actualización de datos de cliente');
+    logAudit(
+      "clientes",
+      "modificar",
+      "cliente",
+      id,
+      existing,
+      updated,
+      "Actualización de datos de cliente",
+    );
 
-    api.updateClient(id, {
-      ...(data.cedula && { cedula: data.cedula }),
-      ...(data.nombres && { nombres: data.nombres }),
-      ...(data.apellidos && { apellidos: data.apellidos }),
-      ...(data.telefono && { telefono: data.telefono }),
-      ...(data.correo && { correo: data.correo }),
-      ...(data.estado && { estado: data.estado === 'activo' ? 'ACTIVO' : 'INACTIVO' }),
-      ...(data.notas !== undefined && { notas: data.notas }),
-    }).catch((e) => console.warn('Error actualizando cliente en backend:', e));
+    api
+      .updateClient(id, {
+        ...(data.cedula && { cedula: data.cedula }),
+        ...(data.nombres && { nombres: data.nombres }),
+        ...(data.apellidos && { apellidos: data.apellidos }),
+        ...(data.telefono && { telefono: data.telefono }),
+        ...(data.correo && { correo: data.correo }),
+        ...(data.estado && {
+          estado: data.estado === "activo" ? "ACTIVO" : "INACTIVO",
+        }),
+        ...(data.notas !== undefined && { notas: data.notas }),
+      })
+      .catch((e) => console.warn("Error actualizando cliente en backend:", e));
   };
 
   const toggleClientStatus = (id: string) => {
     const existing = clients.find((c) => c.id === id);
     if (!existing) return;
-    const newStatus = existing.estado === 'activo' ? 'inactivo' : 'activo';
+    const newStatus = existing.estado === "activo" ? "inactivo" : "activo";
     updateClient(id, { estado: newStatus });
   };
 
-  const importClientsBulk = (newClients: Array<Omit<Client, 'id' | 'createdAt' | 'createdBy' | 'updatedAt' | 'updatedBy'>>) => {
+  const importClientsBulk = (
+    newClients: Array<
+      Omit<Client, "id" | "createdAt" | "createdBy" | "updatedAt" | "updatedBy">
+    >,
+  ) => {
     let imported = 0;
     let duplicates = 0;
     const now = getNowString();
-    const existingCedulas = new Set(clients.map((c) => c.cedula.trim().toLowerCase()));
+    const existingCedulas = new Set(
+      clients.map((c) => c.cedula.trim().toLowerCase()),
+    );
 
     const toAdd: Client[] = [];
     newClients.forEach((nc, idx) => {
@@ -712,26 +885,33 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       setClients((prev) => [...toAdd, ...prev]);
       // Sincronizar clientes con PostgreSQL
       toAdd.forEach((cl) => {
-        api.createClient({
-          cedula: cl.cedula,
-          nombres: cl.nombres,
-          apellidos: cl.apellidos,
-          telefono: cl.telefono,
-          correo: cl.correo,
-          estado: cl.estado === 'activo' ? 'ACTIVO' : 'INACTIVO',
-          notas: cl.notas,
-        }).catch((err) => console.warn('Error sincronizando cliente importado con PostgreSQL:', err));
+        api
+          .createClient({
+            cedula: cl.cedula,
+            nombres: cl.nombres,
+            apellidos: cl.apellidos,
+            telefono: cl.telefono,
+            correo: cl.correo,
+            estado: cl.estado === "activo" ? "ACTIVO" : "INACTIVO",
+            notas: cl.notas,
+          })
+          .catch((err) =>
+            console.warn(
+              "Error sincronizando cliente importado con PostgreSQL:",
+              err,
+            ),
+          );
       });
       logAudit(
-        'clientes',
-        'importar',
-        'cliente',
+        "clientes",
+        "importar",
+        "cliente",
         `lote-${Date.now()}`,
         undefined,
         { importados: imported, duplicadosOmitidos: duplicates },
         `Importación de ${imported} clientes a PostgreSQL`,
-        'exitoso',
-        'importacion'
+        "exitoso",
+        "importacion",
       );
     }
 
@@ -739,7 +919,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   // --- PRODUCT OPERATIONS ---
-  const addProduct = (data: Omit<Product, 'id' | 'createdAt' | 'createdBy' | 'updatedAt' | 'updatedBy'>): Product => {
+  const addProduct = (
+    data: Omit<
+      Product,
+      "id" | "createdAt" | "createdBy" | "updatedAt" | "updatedBy"
+    >,
+  ): Product => {
     const newId = `prod-${Date.now().toString().slice(-4)}`;
     const now = getNowString();
     const newProduct: Product = {
@@ -751,21 +936,36 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       updatedBy: currentUser.username,
     };
     setProducts((prev) => [...prev, newProduct]);
-    logAudit('productos', 'crear', 'producto', newId, undefined, {
-      nombre: newProduct.nombre,
-      precioNominal: newProduct.precioNominal,
-    }, 'Creación de nuevo producto');
+    logAudit(
+      "productos",
+      "crear",
+      "producto",
+      newId,
+      undefined,
+      {
+        nombre: newProduct.nombre,
+        precioNominal: newProduct.precioNominal,
+      },
+      "Creación de nuevo producto",
+    );
 
-    api.createProduct({
-      nombre: data.nombre,
-      descripcion: data.descripcion,
-      precioNominal: data.precioNominal,
-      estado: data.estado === 'activo' ? 'ACTIVO' : 'INACTIVO',
-    }).then((created) => {
-      if (created?.id) {
-        setProducts((prev) => prev.map((p) => (p.id === newId ? { ...p, id: created.id } : p)));
-      }
-    }).catch((e) => console.warn('Error sincronizando producto con backend:', e));
+    api
+      .createProduct({
+        nombre: data.nombre,
+        descripcion: data.descripcion,
+        precioNominal: data.precioNominal,
+        estado: data.estado === "activo" ? "ACTIVO" : "INACTIVO",
+      })
+      .then((created) => {
+        if (created?.id) {
+          setProducts((prev) =>
+            prev.map((p) => (p.id === newId ? { ...p, id: created.id } : p)),
+          );
+        }
+      })
+      .catch((e) =>
+        console.warn("Error sincronizando producto con backend:", e),
+      );
 
     return newProduct;
   };
@@ -774,16 +974,33 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const existing = products.find((p) => p.id === id);
     if (!existing) return;
     const now = getNowString();
-    const updated = { ...existing, ...data, updatedAt: now, updatedBy: currentUser.username };
+    const updated = {
+      ...existing,
+      ...data,
+      updatedAt: now,
+      updatedBy: currentUser.username,
+    };
     setProducts((prev) => prev.map((p) => (p.id === id ? updated : p)));
-    logAudit('productos', 'modificar', 'producto', id, existing, updated, 'Modificación de producto');
+    logAudit(
+      "productos",
+      "modificar",
+      "producto",
+      id,
+      existing,
+      updated,
+      "Modificación de producto",
+    );
 
-    api.updateProduct(id, {
-      ...(data.nombre && { nombre: data.nombre }),
-      ...(data.descripcion && { descripcion: data.descripcion }),
-      ...(data.precioNominal && { precioNominal: data.precioNominal }),
-      ...(data.estado && { estado: data.estado === 'activo' ? 'ACTIVO' : 'INACTIVO' }),
-    }).catch((e) => console.warn('Error actualizando producto en backend:', e));
+    api
+      .updateProduct(id, {
+        ...(data.nombre && { nombre: data.nombre }),
+        ...(data.descripcion && { descripcion: data.descripcion }),
+        ...(data.precioNominal && { precioNominal: data.precioNominal }),
+        ...(data.estado && {
+          estado: data.estado === "activo" ? "ACTIVO" : "INACTIVO",
+        }),
+      })
+      .catch((e) => console.warn("Error actualizando producto en backend:", e));
   };
 
   // --- FINANCIAL CALCULATION ENGINE ---
@@ -795,27 +1012,41 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const product = products.find((p) => p.id === debt.productoId);
 
     // Sum valid non-cancelled payments for this debt
-    const validPayments = payments.filter((p) => p.deudaId === debt.id && p.estadoRegistro !== 'anulado');
-    const validPaymentsTotal = validPayments.reduce((sum, p) => sum + p.monto, 0);
+    const validPayments = payments.filter(
+      (p) => p.deudaId === debt.id && p.estadoRegistro !== "anulado",
+    );
+    const validPaymentsTotal = validPayments.reduce(
+      (sum, p) => sum + p.monto,
+      0,
+    );
 
     // Strict rule: Saldo pendiente = precio acordado - suma de pagos válidos
-    const saldoPendiente = Math.max(0, debt.precioAcordado - validPaymentsTotal);
+    const saldoPendiente = Math.max(
+      0,
+      debt.precioAcordado - validPaymentsTotal,
+    );
 
     // Verificar si existen pagos pendientes de cruce bancario (en comprobación)
     const hasPendingVerificationPayment = validPayments.some(
-      (p) => p.estadoConciliacion === 'pendiente' || p.estadoConciliacion === 'revision_manual' || p.estadoConciliacion === 'con_diferencias'
+      (p) =>
+        p.estadoConciliacion === "pendiente" ||
+        p.estadoConciliacion === "revision_manual" ||
+        p.estadoConciliacion === "con_diferencias",
     );
 
-    let calculatedStatus: Debt['estado'] = debt.estado;
-    if (debt.estado !== 'anulada') {
-      if (debt.estado === 'en_comprobacion' || (hasPendingVerificationPayment && debt.estado !== 'pagada')) {
-        calculatedStatus = 'en_comprobacion';
-      } else if (saldoPendiente <= 0.001 || debt.estado === 'pagada') {
-        calculatedStatus = 'pagada';
+    let calculatedStatus: Debt["estado"] = debt.estado;
+    if (debt.estado !== "anulada") {
+      if (
+        debt.estado === "en_comprobacion" ||
+        (hasPendingVerificationPayment && debt.estado !== "pagada")
+      ) {
+        calculatedStatus = "en_comprobacion";
+      } else if (saldoPendiente <= 0.001 || debt.estado === "pagada") {
+        calculatedStatus = "pagada";
       } else if (validPaymentsTotal > 0) {
-        calculatedStatus = 'parcial';
+        calculatedStatus = "parcial";
       } else {
-        calculatedStatus = 'pendiente';
+        calculatedStatus = "pendiente";
       }
     }
 
@@ -829,11 +1060,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     };
   };
 
-  const getClientFinancials = (clientId: string): ClientFinancialSummary | null => {
+  const getClientFinancials = (
+    clientId: string,
+  ): ClientFinancialSummary | null => {
     const client = clients.find((c) => c.id === clientId);
     if (!client) return null;
 
-    const clientDebts = debts.filter((d) => d.clienteId === clientId && d.estado !== 'anulada');
+    const clientDebts = debts.filter(
+      (d) => d.clienteId === clientId && d.estado !== "anulada",
+    );
     const clientPayments = payments.filter((p) => p.clienteId === clientId);
     const clientInvoices = invoices.filter((inv) => inv.clienteId === clientId);
 
@@ -876,11 +1111,19 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     metodoPago?: PaymentMethod;
     plazoMeses?: number;
     diaCorte?: number;
-    cuotas?: Array<{ numero: number; monto: number; fechaVencimiento: string; estado: 'pendiente' | 'pagada' | 'vencida' }>;
+    cuotas?: Array<{
+      numero: number;
+      monto: number;
+      fechaVencimiento: string;
+      estado: "pendiente" | "pagada" | "vencida";
+    }>;
     observaciones?: string;
   }): Promise<Debt> => {
     const now = getNowString();
-    let debtId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `deb-${Date.now().toString().slice(-4)}`;
+    let debtId =
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `deb-${Date.now().toString().slice(-4)}`;
 
     try {
       const created = await api.createDebt({
@@ -898,7 +1141,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         debtId = created.id;
       }
     } catch (e) {
-      console.warn('Error sincronizando deuda con backend PostgreSQL:', e);
+      console.warn("Error sincronizando deuda con backend PostgreSQL:", e);
     }
 
     const newDebt: Debt = {
@@ -916,7 +1159,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       diaCorte: data.diaCorte,
       cuotas: data.cuotas,
       observaciones: data.observaciones,
-      estado: 'pendiente',
+      estado: "pendiente",
       createdAt: now,
       createdBy: currentUser.username,
       updatedAt: now,
@@ -929,18 +1172,20 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const product = products.find((p) => p.id === data.productoId);
 
     logAudit(
-      'deudas',
-      'crear',
-      'deuda',
+      "deudas",
+      "crear",
+      "deuda",
       debtId,
       undefined,
       {
-        cliente: client ? `${client.nombres} ${client.apellidos}` : data.clienteId,
+        cliente: client
+          ? `${client.nombres} ${client.apellidos}`
+          : data.clienteId,
         producto: product ? product.nombre : data.productoId,
         precioNominal: data.precioNominalAplicado,
         precioAcordado: data.precioAcordado,
       },
-      'Asociación directa de producto adquirido registrada en PostgreSQL'
+      "Asociación directa de producto adquirido registrada en PostgreSQL",
     );
 
     return newDebt;
@@ -954,7 +1199,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       precioNominal: number;
       precioAcordado: number;
       observaciones?: string;
-    }>
+    }>,
   ): number => {
     const now = getNowString();
     const newDebts: Debt[] = items.map((item, idx) => ({
@@ -966,7 +1211,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       precioAcordado: item.precioAcordado,
       saldoInicial: item.precioAcordado,
       observaciones: item.observaciones,
-      estado: 'pendiente',
+      estado: "pendiente",
       createdAt: now,
       createdBy: currentUser.username,
       updatedAt: now,
@@ -976,25 +1221,32 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setDebts((prev) => [...newDebts, ...prev]);
     // Sincronizar deudas con PostgreSQL
     items.forEach((item) => {
-      api.createDebt({
-        clienteId: item.clienteId,
-        productoId: item.productoId,
-        fechaAdquisicion: item.fechaAdquisicion || now.slice(0, 10),
-        precioNominalAplicado: item.precioNominal,
-        precioAcordado: item.precioAcordado,
-        observaciones: item.observaciones,
-      }).catch((e) => console.warn('Error sincronizando deuda importada con PostgreSQL:', e));
+      api
+        .createDebt({
+          clienteId: item.clienteId,
+          productoId: item.productoId,
+          fechaAdquisicion: item.fechaAdquisicion || now.slice(0, 10),
+          precioNominalAplicado: item.precioNominal,
+          precioAcordado: item.precioAcordado,
+          observaciones: item.observaciones,
+        })
+        .catch((e) =>
+          console.warn(
+            "Error sincronizando deuda importada con PostgreSQL:",
+            e,
+          ),
+        );
     });
     logAudit(
-      'deudas',
-      'importar',
-      'deuda',
+      "deudas",
+      "importar",
+      "deuda",
       `lote-${Date.now()}`,
       undefined,
       { cantidadDeudas: newDebts.length },
       `Carga masiva de ${newDebts.length} deudas a PostgreSQL`,
-      'exitoso',
-      'importacion'
+      "exitoso",
+      "importacion",
     );
     return newDebts.length;
   };
@@ -1006,7 +1258,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       clienteId: string;
       monto: number;
       fechaPago: string;
-      metodo: Payment['metodo'];
+      metodo: Payment["metodo"];
       bancoOrigen?: string;
       numeroTransaccion?: string;
       referencia?: string;
@@ -1019,7 +1271,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       datosExtraidos?: ExtractedData;
     },
     initialDebt?: Debt,
-    file?: File
+    file?: File,
   ): Promise<Payment> => {
     // 1. Strict validation against debt balance
     let fin = getDebtFinancials(paymentData.deudaId);
@@ -1030,41 +1282,49 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         product: products.find((p) => p.id === initialDebt.productoId),
         validPaymentsTotal: 0,
         saldoPendiente: initialDebt.precioAcordado,
-        calculatedStatus: 'pendiente',
+        calculatedStatus: "pendiente",
       };
     }
     if (!fin) {
-      throw new Error('La deuda seleccionada no existe en el sistema.');
+      throw new Error("La deuda seleccionada no existe en el sistema.");
     }
     if (paymentData.monto <= 0) {
-      throw new Error('El monto del pago debe ser mayor a 0.');
+      throw new Error("El monto del pago debe ser mayor a 0.");
     }
     if (paymentData.monto > fin.saldoPendiente + 0.001) {
       throw new Error(
-        `Regla de negocio: El monto ingresado ($${paymentData.monto.toFixed(2)}) excede el saldo pendiente ($${fin.saldoPendiente.toFixed(2)}) de esta adquisición. Los pagos superiores al saldo no están permitidos.`
+        `Regla de negocio: El monto ingresado ($${paymentData.monto.toFixed(2)}) excede el saldo pendiente ($${fin.saldoPendiente.toFixed(2)}) de esta adquisición. Los pagos superiores al saldo no están permitidos.`,
       );
     }
 
-    let paymentId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `pay-${Date.now().toString().slice(-5)}`;
+    let paymentId =
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `pay-${Date.now().toString().slice(-5)}`;
     const now = getNowString();
     let voucherId: string | undefined = undefined;
     let finalComprobanteUrl: string | undefined = voucherData?.archivoUrl;
 
     // Create Voucher record if provided
     if (voucherData) {
-      voucherId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `vouch-${Date.now().toString().slice(-5)}`;
+      voucherId =
+        typeof crypto !== "undefined" && crypto.randomUUID
+          ? crypto.randomUUID()
+          : `vouch-${Date.now().toString().slice(-5)}`;
       const newVoucher: Voucher = {
         id: voucherId,
-        tipo: 'comprobante_pago',
+        tipo: "comprobante_pago",
         nombreArchivo: voucherData.nombreArchivo,
-        tipoArchivo: voucherData.tipoArchivo || 'image/png',
+        tipoArchivo: voucherData.tipoArchivo || "image/png",
         fechaCarga: now,
-        entidadRelacionadaTipo: 'pago',
+        entidadRelacionadaTipo: "pago",
         entidadRelacionadaId: paymentId,
         archivoUrl: voucherData.archivoUrl,
         archivoDemoUrl: voucherData.archivoUrl,
         datosExtraidos: voucherData.datosExtraidos,
-        estadoAnalisis: voucherData.datosExtraidos ? 'analizado' : 'no_analizado',
+        estadoAnalisis: voucherData.datosExtraidos
+          ? "analizado"
+          : "no_analizado",
         createdBy: currentUser.username,
       };
       setVouchers((prev) => [newVoucher, ...prev]);
@@ -1083,7 +1343,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           referencia: paymentData.referencia,
           observaciones: paymentData.observaciones,
         },
-        file
+        file,
       );
 
       if (created?.id) {
@@ -1101,13 +1361,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
                     archivoUrl: created.comprobanteUrl,
                     archivoDemoUrl: created.comprobanteUrl,
                   }
-                : v
-            )
+                : v,
+            ),
           );
         }
       }
     } catch (e) {
-      console.warn('Error sincronizando pago con backend PostgreSQL:', e);
+      console.warn("Error sincronizando pago con backend PostgreSQL:", e);
     }
 
     const newPayment: Payment = {
@@ -1122,8 +1382,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       referencia: paymentData.referencia,
       comprobanteId: voucherId || finalComprobanteUrl,
       comprobanteUrl: finalComprobanteUrl,
-      estadoRegistro: 'registrado',
-      estadoConciliacion: 'pendiente', // Independent reconciliation state
+      estadoRegistro: "registrado",
+      estadoConciliacion: "pendiente", // Independent reconciliation state
       observaciones: paymentData.observaciones,
       createdAt: now,
       createdBy: currentUser.username,
@@ -1131,33 +1391,47 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       updatedBy: currentUser.username,
     };
 
-    setPayments((prev) => [newPayment, ...prev.filter((p) => p.id !== paymentId)]);
+    setPayments((prev) => [
+      newPayment,
+      ...prev.filter((p) => p.id !== paymentId),
+    ]);
 
     // Recalcular estado de la deuda:
     // Al registrar el pago con comprobante, pasa a estado 'en_comprobacion'
     // La deuda no se extingue formalmente hasta la confirmación y conciliación bancaria
     const newRemaining = fin.saldoPendiente - paymentData.monto;
-    const newStatus: Debt['estado'] = 'en_comprobacion';
+    const newStatus: Debt["estado"] = "en_comprobacion";
     setDebts((prev) =>
-      prev.map((d) => (d.id === paymentData.deudaId ? { ...d, estado: newStatus, updatedAt: now, updatedBy: currentUser.username } : d))
+      prev.map((d) =>
+        d.id === paymentData.deudaId
+          ? {
+              ...d,
+              estado: newStatus,
+              updatedAt: now,
+              updatedBy: currentUser.username,
+            }
+          : d,
+      ),
     );
 
     logAudit(
-      'pagos',
-      'crear',
-      'pago',
+      "pagos",
+      "crear",
+      "pago",
       paymentId,
       undefined,
       {
         deudaId: paymentData.deudaId,
-        cliente: fin.client ? `${fin.client.nombres} ${fin.client.apellidos}` : paymentData.clienteId,
+        cliente: fin.client
+          ? `${fin.client.nombres} ${fin.client.apellidos}`
+          : paymentData.clienteId,
         monto: paymentData.monto,
         metodo: paymentData.metodo,
         numeroTransaccion: paymentData.numeroTransaccion,
         comprobanteId: voucherId,
         nuevoSaldoDeuda: newRemaining,
       },
-      'Registro de pago con comprobante adjunto y actualización de saldo en PostgreSQL'
+      "Registro de pago con comprobante adjunto y actualización de saldo en PostgreSQL",
     );
 
     return newPayment;
@@ -1165,17 +1439,20 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const cancelPayment = (paymentId: string, motivo: string) => {
     if (!motivo || motivo.trim().length < 5) {
-      throw new Error('Debe proporcionar un motivo detallado para anular este pago.');
+      throw new Error(
+        "Debe proporcionar un motivo detallado para anular este pago.",
+      );
     }
 
     const existingPayment = payments.find((p) => p.id === paymentId);
-    if (!existingPayment) throw new Error('Pago no encontrado.');
-    if (existingPayment.estadoRegistro === 'anulado') throw new Error('El pago ya se encuentra anulado.');
+    if (!existingPayment) throw new Error("Pago no encontrado.");
+    if (existingPayment.estadoRegistro === "anulado")
+      throw new Error("El pago ya se encuentra anulado.");
 
     const now = getNowString();
     const updatedPayment: Payment = {
       ...existingPayment,
-      estadoRegistro: 'anulado',
+      estadoRegistro: "anulado",
       motivoAnulacion: motivo,
       fechaAnulacion: now,
       anuladoPor: currentUser.username,
@@ -1183,16 +1460,32 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       updatedBy: currentUser.username,
     };
 
-    setPayments((prev) => prev.map((p) => (p.id === paymentId ? updatedPayment : p)));
+    setPayments((prev) =>
+      prev.map((p) => (p.id === paymentId ? updatedPayment : p)),
+    );
 
     // Revert bank reconciliation if it was reconciled
-    const existingRec = reconciliations.find((r) => r.pagoId === paymentId && r.estado === 'conciliado');
+    const existingRec = reconciliations.find(
+      (r) => r.pagoId === paymentId && r.estado === "conciliado",
+    );
     if (existingRec) {
       setReconciliations((prev) =>
-        prev.map((r) => (r.id === existingRec.id ? { ...r, estado: 'anulado', observacion: `Anulado por anulación de pago: ${motivo}` } : r))
+        prev.map((r) =>
+          r.id === existingRec.id
+            ? {
+                ...r,
+                estado: "anulado",
+                observacion: `Anulado por anulación de pago: ${motivo}`,
+              }
+            : r,
+        ),
       );
       setBankMovements((prev) =>
-        prev.map((bm) => (bm.id === existingRec.movimientoBancarioId ? { ...bm, estado: 'sin_asignar', pagoRelacionadoId: undefined } : bm))
+        prev.map((bm) =>
+          bm.id === existingRec.movimientoBancarioId
+            ? { ...bm, estado: "sin_asignar", pagoRelacionadoId: undefined }
+            : bm,
+        ),
       );
     }
 
@@ -1200,33 +1493,57 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const debt = debts.find((d) => d.id === existingPayment.deudaId);
     if (debt) {
       // Re-sum remaining valid payments
-      const otherPayments = payments.filter((p) => p.deudaId === debt.id && p.id !== paymentId && p.estadoRegistro !== 'anulado');
+      const otherPayments = payments.filter(
+        (p) =>
+          p.deudaId === debt.id &&
+          p.id !== paymentId &&
+          p.estadoRegistro !== "anulado",
+      );
       const validTotal = otherPayments.reduce((s, p) => s + p.monto, 0);
       const remaining = debt.precioAcordado - validTotal;
-      const newStatus: Debt['estado'] = remaining <= 0.001 ? 'pagada' : validTotal > 0 ? 'parcial' : 'pendiente';
+      const newStatus: Debt["estado"] =
+        remaining <= 0.001
+          ? "pagada"
+          : validTotal > 0
+            ? "parcial"
+            : "pendiente";
 
       setDebts((prev) =>
-        prev.map((d) => (d.id === debt.id ? { ...d, estado: newStatus, updatedAt: now, updatedBy: currentUser.username } : d))
+        prev.map((d) =>
+          d.id === debt.id
+            ? {
+                ...d,
+                estado: newStatus,
+                updatedAt: now,
+                updatedBy: currentUser.username,
+              }
+            : d,
+        ),
       );
     }
 
     logAudit(
-      'pagos',
-      'anular',
-      'pago',
+      "pagos",
+      "anular",
+      "pago",
       paymentId,
-      { estadoRegistro: existingPayment.estadoRegistro, monto: existingPayment.monto },
-      { estadoRegistro: 'anulado', motivoAnulacion: motivo },
+      {
+        estadoRegistro: existingPayment.estadoRegistro,
+        monto: existingPayment.monto,
+      },
+      { estadoRegistro: "anulado", motivoAnulacion: motivo },
       motivo,
-      'exitoso',
-      'interfaz',
-      currentUser.username
+      "exitoso",
+      "interfaz",
+      currentUser.username,
     );
   };
 
   // --- VOUCHERS ---
-  const getVoucherById = (voucherId: string) => vouchers.find((v) => v.id === voucherId);
-  const getVouchersForPayment = (paymentId: string) => vouchers.filter((v) => v.entidadRelacionadaId === paymentId);
+  const getVoucherById = (voucherId: string) =>
+    vouchers.find((v) => v.id === voucherId);
+  const getVouchersForPayment = (paymentId: string) =>
+    vouchers.filter((v) => v.entidadRelacionadaId === paymentId);
 
   // --- RECONCILIATION ENGINE ---
   const runAutoReconciliation = () => {
@@ -1236,15 +1553,21 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const now = getNowString();
 
     const currentReconciledMovements = new Set(
-      reconciliations.filter((r) => r.estado === 'conciliado').map((r) => r.movimientoBancarioId)
+      reconciliations
+        .filter((r) => r.estado === "conciliado")
+        .map((r) => r.movimientoBancarioId),
     );
 
     const pendingPayments = payments.filter(
-      (p) => p.estadoRegistro !== 'anulado' && (p.estadoConciliacion === 'pendiente' || p.estadoConciliacion === 'no_encontrado')
+      (p) =>
+        p.estadoRegistro !== "anulado" &&
+        (p.estadoConciliacion === "pendiente" ||
+          p.estadoConciliacion === "no_encontrado"),
     );
 
     const availableMovements = bankMovements.filter(
-      (bm) => bm.estado === 'sin_asignar' && !currentReconciledMovements.has(bm.id)
+      (bm) =>
+        bm.estado === "sin_asignar" && !currentReconciledMovements.has(bm.id),
     );
 
     const updatedPayments = [...payments];
@@ -1252,7 +1575,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const newReconciliations: Reconciliation[] = [];
 
     // Helper to normalize strings for matching
-    const cleanStr = (s?: string) => s?.trim().toUpperCase() || '';
+    const cleanStr = (s?: string) => s?.trim().toUpperCase() || "";
 
     pendingPayments.forEach((payment) => {
       if (!payment.numeroTransaccion) {
@@ -1268,7 +1591,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         if (currentReconciledMovements.has(bm.id)) return false;
         const txMatches = cleanStr(bm.numeroTransaccion) === pTx;
         const bmBank = cleanStr(bm.banco);
-        const bankMatches = !pBank || !bmBank || bmBank === pBank || bmBank.includes(pBank) || pBank.includes(bmBank);
+        const bankMatches =
+          !pBank ||
+          !bmBank ||
+          bmBank === pBank ||
+          bmBank.includes(pBank) ||
+          pBank.includes(bmBank);
         return txMatches && bankMatches;
       });
 
@@ -1284,11 +1612,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             id: recId,
             pagoId: payment.id,
             movimientoBancarioId: matchedMovement.id,
-            tipo: 'automatica',
-            estado: 'conciliado',
+            tipo: "automatica",
+            estado: "conciliado",
             reglaCoincidencia: `Coincidencia unívoca de transacción (${matchedMovement.numeroTransaccion}) y monto idéntico ($${matchedMovement.monto.toFixed(2)})`,
             fechaConciliacion: now,
-            conciliadoPor: 'sistema_auto',
+            conciliadoPor: "sistema_auto",
             createdAt: now,
           });
 
@@ -1297,18 +1625,20 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           if (pIdx >= 0) {
             updatedPayments[pIdx] = {
               ...updatedPayments[pIdx],
-              estadoConciliacion: 'conciliado_auto',
+              estadoConciliacion: "conciliado_auto",
               updatedAt: now,
-              updatedBy: 'sistema_auto',
+              updatedBy: "sistema_auto",
             };
           }
 
           // Update movement state
-          const mIdx = updatedMovements.findIndex((m) => m.id === matchedMovement.id);
+          const mIdx = updatedMovements.findIndex(
+            (m) => m.id === matchedMovement.id,
+          );
           if (mIdx >= 0) {
             updatedMovements[mIdx] = {
               ...updatedMovements[mIdx],
-              estado: 'conciliado',
+              estado: "conciliado",
               pagoRelacionadoId: payment.id,
             };
           }
@@ -1319,16 +1649,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           if (pIdx >= 0) {
             updatedPayments[pIdx] = {
               ...updatedPayments[pIdx],
-              estadoConciliacion: 'con_diferencias',
-              observaciones: `${updatedPayments[pIdx].observaciones || ''} [Diferencia detectada: Pago $${payment.monto.toFixed(2)} vs Banco $${matchedMovement.monto.toFixed(2)}]`,
+              estadoConciliacion: "con_diferencias",
+              observaciones: `${updatedPayments[pIdx].observaciones || ""} [Diferencia detectada: Pago $${payment.monto.toFixed(2)} vs Banco $${matchedMovement.monto.toFixed(2)}]`,
               updatedAt: now,
             };
           }
-          const mIdx = updatedMovements.findIndex((m) => m.id === matchedMovement.id);
+          const mIdx = updatedMovements.findIndex(
+            (m) => m.id === matchedMovement.id,
+          );
           if (mIdx >= 0) {
             updatedMovements[mIdx] = {
               ...updatedMovements[mIdx],
-              estado: 'revision',
+              estado: "revision",
               pagoRelacionadoId: payment.id,
             };
           }
@@ -1342,30 +1674,51 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (newReconciliations.length > 0) {
       setReconciliations((prev) => [...newReconciliations, ...prev]);
       // Actualizar el estado de las deudas cruzadas: pasan a pagadas o amortizadas
-      const reconciledPaymentIds = new Set(newReconciliations.map((r) => r.pagoId));
+      const reconciledPaymentIds = new Set(
+        newReconciliations.map((r) => r.pagoId),
+      );
       setDebts((prevDebts) =>
         prevDebts.map((debt) => {
-          const debtPayments = updatedPayments.filter((p) => p.deudaId === debt.id && p.estadoRegistro !== 'anulado');
-          const touchesDebt = debtPayments.some((p) => reconciledPaymentIds.has(p.id));
+          const debtPayments = updatedPayments.filter(
+            (p) => p.deudaId === debt.id && p.estadoRegistro !== "anulado",
+          );
+          const touchesDebt = debtPayments.some((p) =>
+            reconciledPaymentIds.has(p.id),
+          );
           if (!touchesDebt) return debt;
 
           const totalRec = debtPayments
-            .filter((p) => p.estadoConciliacion === 'conciliado_auto' || p.estadoConciliacion === 'conciliado_manual')
+            .filter(
+              (p) =>
+                p.estadoConciliacion === "conciliado_auto" ||
+                p.estadoConciliacion === "conciliado_manual",
+            )
             .reduce((sum, p) => sum + p.monto, 0);
-          const hasPending = debtPayments.some((p) => p.estadoConciliacion === 'pendiente');
+          const hasPending = debtPayments.some(
+            (p) => p.estadoConciliacion === "pendiente",
+          );
           const isFullyPaid = debt.precioAcordado - totalRec <= 0.001;
-          const newStatus: Debt['estado'] = isFullyPaid ? 'pagada' : hasPending ? 'en_comprobacion' : 'parcial';
-          return { ...debt, estado: newStatus, updatedAt: now, updatedBy: 'sistema_auto' };
-        })
+          const newStatus: Debt["estado"] = isFullyPaid
+            ? "pagada"
+            : hasPending
+              ? "en_comprobacion"
+              : "parcial";
+          return {
+            ...debt,
+            estado: newStatus,
+            updatedAt: now,
+            updatedBy: "sistema_auto",
+          };
+        }),
       );
     }
     setPayments(updatedPayments);
     setBankMovements(updatedMovements);
 
     logAudit(
-      'conciliacion',
-      'conciliar',
-      'lote_conciliacion',
+      "conciliacion",
+      "conciliar",
+      "lote_conciliacion",
       `ejecucion-${Date.now()}`,
       undefined,
       {
@@ -1374,24 +1727,30 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         pendientesRevisionManual: manualPending,
       },
       `Ejecución de conciliación bancaria automática con regla unívoca`,
-      'exitoso',
-      'simulacion',
-      'sistema_auto',
-      'Regla estricta: Número de transacción exacto + Coherencia de monto'
+      "exitoso",
+      "simulacion",
+      "sistema_auto",
+      "Regla estricta: Número de transacción exacto + Coherencia de monto",
     );
 
     return { autoReconciled, diffFound, manualPending };
   };
 
-  const reconcileManually = (paymentId: string, bankMovementId: string, observacion?: string) => {
+  const reconcileManually = (
+    paymentId: string,
+    bankMovementId: string,
+    observacion?: string,
+  ) => {
     const payment = payments.find((p) => p.id === paymentId);
     const movement = bankMovements.find((bm) => bm.id === bankMovementId);
 
     if (!payment || !movement) {
-      throw new Error('Pago o movimiento bancario no encontrado.');
+      throw new Error("Pago o movimiento bancario no encontrado.");
     }
-    if (movement.estado === 'conciliado') {
-      throw new Error('El movimiento bancario ya está conciliado con otro pago.');
+    if (movement.estado === "conciliado") {
+      throw new Error(
+        "El movimiento bancario ya está conciliado con otro pago.",
+      );
     }
 
     const now = getNowString();
@@ -1400,10 +1759,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       id: newRecId,
       pagoId: paymentId,
       movimientoBancarioId: bankMovementId,
-      tipo: 'manual',
-      estado: 'conciliado',
-      reglaCoincidencia: 'Asociación manual validada por el usuario',
-      observacion: observacion || 'Conciliado manualmente tras verificación documental.',
+      tipo: "manual",
+      estado: "conciliado",
+      reglaCoincidencia: "Asociación manual validada por el usuario",
+      observacion:
+        observacion || "Conciliado manualmente tras verificación documental.",
       fechaConciliacion: now,
       conciliadoPor: currentUser.username,
       createdAt: now,
@@ -1412,34 +1772,67 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setReconciliations((prev) => [newRec, ...prev]);
 
     setPayments((prev) =>
-      prev.map((p) => (p.id === paymentId ? { ...p, estadoConciliacion: 'conciliado_manual', updatedAt: now, updatedBy: currentUser.username } : p))
+      prev.map((p) =>
+        p.id === paymentId
+          ? {
+              ...p,
+              estadoConciliacion: "conciliado_manual",
+              updatedAt: now,
+              updatedBy: currentUser.username,
+            }
+          : p,
+      ),
     );
 
     setBankMovements((prev) =>
-      prev.map((bm) => (bm.id === bankMovementId ? { ...bm, estado: 'conciliado', pagoRelacionadoId: paymentId } : bm))
+      prev.map((bm) =>
+        bm.id === bankMovementId
+          ? { ...bm, estado: "conciliado", pagoRelacionadoId: paymentId }
+          : bm,
+      ),
     );
 
     // Actualizar estado de la deuda al conciliar manualmente: se marca como pagada o amortizada
     setDebts((prevDebts) =>
       prevDebts.map((debt) => {
         if (debt.id !== payment.deudaId) return debt;
-        const otherPayments = payments.filter((p) => p.deudaId === debt.id && p.id !== paymentId && p.estadoRegistro !== 'anulado');
+        const otherPayments = payments.filter(
+          (p) =>
+            p.deudaId === debt.id &&
+            p.id !== paymentId &&
+            p.estadoRegistro !== "anulado",
+        );
         const totalRec =
           payment.monto +
           otherPayments
-            .filter((p) => p.estadoConciliacion === 'conciliado_auto' || p.estadoConciliacion === 'conciliado_manual')
+            .filter(
+              (p) =>
+                p.estadoConciliacion === "conciliado_auto" ||
+                p.estadoConciliacion === "conciliado_manual",
+            )
             .reduce((sum, p) => sum + p.monto, 0);
-        const hasPending = otherPayments.some((p) => p.estadoConciliacion === 'pendiente');
+        const hasPending = otherPayments.some(
+          (p) => p.estadoConciliacion === "pendiente",
+        );
         const isFullyPaid = debt.precioAcordado - totalRec <= 0.001;
-        const newStatus: Debt['estado'] = isFullyPaid ? 'pagada' : hasPending ? 'en_comprobacion' : 'parcial';
-        return { ...debt, estado: newStatus, updatedAt: now, updatedBy: currentUser.username };
-      })
+        const newStatus: Debt["estado"] = isFullyPaid
+          ? "pagada"
+          : hasPending
+            ? "en_comprobacion"
+            : "parcial";
+        return {
+          ...debt,
+          estado: newStatus,
+          updatedAt: now,
+          updatedBy: currentUser.username,
+        };
+      }),
     );
 
     logAudit(
-      'conciliacion',
-      'conciliar',
-      'conciliacion',
+      "conciliacion",
+      "conciliar",
+      "conciliacion",
       newRecId,
       undefined,
       {
@@ -1449,55 +1842,79 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         montoBanco: movement.monto,
         observacion,
       },
-      observacion || 'Conciliación manual confirmada con motivo registrado',
-      'exitoso',
-      'interfaz',
-      currentUser.username
+      observacion || "Conciliación manual confirmada con motivo registrado",
+      "exitoso",
+      "interfaz",
+      currentUser.username,
     );
   };
 
   const undoReconciliation = (reconciliationId: string, motivo: string) => {
     if (!motivo || motivo.trim().length < 5) {
-      throw new Error('Debe proporcionar una justificación para deshacer esta conciliación.');
+      throw new Error(
+        "Debe proporcionar una justificación para deshacer esta conciliación.",
+      );
     }
 
     const rec = reconciliations.find((r) => r.id === reconciliationId);
-    if (!rec) throw new Error('Registro de conciliación no encontrado.');
+    if (!rec) throw new Error("Registro de conciliación no encontrado.");
 
     const now = getNowString();
     // Do not delete history! Mark as reversed
     setReconciliations((prev) =>
-      prev.map((r) => (r.id === reconciliationId ? { ...r, estado: 'anulado', observacion: `Deshecha: ${motivo}` } : r))
+      prev.map((r) =>
+        r.id === reconciliationId
+          ? { ...r, estado: "anulado", observacion: `Deshecha: ${motivo}` }
+          : r,
+      ),
     );
 
     setPayments((prev) =>
-      prev.map((p) => (p.id === rec.pagoId ? { ...p, estadoConciliacion: 'pendiente', updatedAt: now, updatedBy: currentUser.username } : p))
+      prev.map((p) =>
+        p.id === rec.pagoId
+          ? {
+              ...p,
+              estadoConciliacion: "pendiente",
+              updatedAt: now,
+              updatedBy: currentUser.username,
+            }
+          : p,
+      ),
     );
 
     setBankMovements((prev) =>
-      prev.map((bm) => (bm.id === rec.movimientoBancarioId ? { ...bm, estado: 'sin_asignar', pagoRelacionadoId: undefined } : bm))
+      prev.map((bm) =>
+        bm.id === rec.movimientoBancarioId
+          ? { ...bm, estado: "sin_asignar", pagoRelacionadoId: undefined }
+          : bm,
+      ),
     );
 
     logAudit(
-      'conciliacion',
-      'deshacer_conciliacion',
-      'conciliacion',
+      "conciliacion",
+      "deshacer_conciliacion",
+      "conciliacion",
       reconciliationId,
-      { estado: 'conciliado' },
-      { estado: 'anulado', motivoReversion: motivo },
+      { estado: "conciliado" },
+      { estado: "anulado", motivoReversion: motivo },
       motivo,
-      'exitoso',
-      'interfaz',
-      currentUser.username
+      "exitoso",
+      "interfaz",
+      currentUser.username,
     );
   };
 
   const importBankMovements = (
-    movements: Array<Omit<BankMovement, 'id' | 'estado' | 'archivoImportacionId'>>
+    movements: Array<
+      Omit<BankMovement, "id" | "estado" | "archivoImportacionId">
+    >,
   ): { inserted: number; duplicates: number } => {
     const importId = `imp-${Date.now().toString().slice(-4)}`;
     const existingTx = new Set(
-      bankMovements.map((bm) => `${bm.banco.trim().toLowerCase()}_${bm.numeroTransaccion.trim().toUpperCase()}`)
+      bankMovements.map(
+        (bm) =>
+          `${bm.banco.trim().toLowerCase()}_${bm.numeroTransaccion.trim().toUpperCase()}`,
+      ),
     );
 
     let inserted = 0;
@@ -1515,7 +1932,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           ...m,
           id: `bm-${Date.now().toString().slice(-4)}-${idx}`,
           archivoImportacionId: importId,
-          estado: 'sin_asignar',
+          estado: "sin_asignar",
         });
       }
     });
@@ -1525,15 +1942,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
 
     logAudit(
-      'conciliacion',
-      'importar',
-      'archivo_bancario',
+      "conciliacion",
+      "importar",
+      "archivo_bancario",
       importId,
       undefined,
       { inserted, duplicates, total: movements.length },
       `Importación de extracto bancario: ${inserted} registros nuevos insertados, ${duplicates} duplicados ignorados`,
-      'exitoso',
-      'importacion'
+      "exitoso",
+      "importacion",
     );
 
     return { inserted, duplicates };
@@ -1559,8 +1976,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       fechaFactura: data.fechaFactura,
       monto: data.monto,
       archivoId: `doc-${newId}`,
-      nombreArchivo: data.nombreArchivo || `Factura_${data.numeroFactura.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`,
-      estadoDocumental: 'registrada',
+      nombreArchivo:
+        data.nombreArchivo ||
+        `Factura_${data.numeroFactura.replace(/[^a-zA-Z0-9]/g, "_")}.pdf`,
+      estadoDocumental: "registrada",
       observaciones: data.observaciones,
       createdAt: now,
       createdBy: currentUser.username,
@@ -1572,17 +1991,19 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     const client = clients.find((c) => c.id === data.clienteId);
     logAudit(
-      'facturas',
-      'cargar_archivo',
-      'factura',
+      "facturas",
+      "cargar_archivo",
+      "factura",
       newId,
       undefined,
       {
         numeroFactura: data.numeroFactura,
-        cliente: client ? `${client.nombres} ${client.apellidos}` : data.clienteId,
+        cliente: client
+          ? `${client.nombres} ${client.apellidos}`
+          : data.clienteId,
         archivo: newInvoice.nombreArchivo,
       },
-      'Registro documental de factura física/externa con archivo adjunto (sin emisión electrónica SRI)'
+      "Registro documental de factura física/externa con archivo adjunto (sin emisión electrónica SRI)",
     );
 
     return newInvoice;
@@ -1592,14 +2013,32 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const existing = invoices.find((inv) => inv.id === id);
     if (!existing) return;
     const now = getNowString();
-    const updated = { ...existing, ...data, updatedAt: now, updatedBy: currentUser.username };
+    const updated = {
+      ...existing,
+      ...data,
+      updatedAt: now,
+      updatedBy: currentUser.username,
+    };
 
     setInvoices((prev) => prev.map((inv) => (inv.id === id ? updated : inv)));
-    logAudit('facturas', 'modificar', 'factura', id, existing, updated, 'Actualización de datos o sustitución de archivo de factura');
+    logAudit(
+      "facturas",
+      "modificar",
+      "factura",
+      id,
+      existing,
+      updated,
+      "Actualización de datos o sustitución de archivo de factura",
+    );
   };
 
   // --- USERS & PERMISSIONS ---
-  const addUser = (data: Omit<DemoUser, 'id' | 'createdAt' | 'createdBy' | 'updatedAt' | 'updatedBy'>): DemoUser => {
+  const addUser = (
+    data: Omit<
+      DemoUser,
+      "id" | "createdAt" | "createdBy" | "updatedAt" | "updatedBy"
+    >,
+  ): DemoUser => {
     const newId = `usr-${Date.now().toString().slice(-4)}`;
     const now = getNowString();
     const newUser: DemoUser = {
@@ -1613,32 +2052,52 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setUsers((prev) => [...prev, newUser]);
 
     // Sincronizar en PostgreSQL mediante el backend
-    const backendRole = data.perfilBase === 'Administrador' ? 'ADMIN'
-      : data.perfilBase === 'Supervisor' ? 'SUPERVISOR'
-      : data.perfilBase === 'Auditor' ? 'AUDITOR' : 'COBRADOR';
+    const backendRole =
+      data.perfilBase === "Administrador"
+        ? "ADMIN"
+        : data.perfilBase === "Supervisor"
+          ? "SUPERVISOR"
+          : data.perfilBase === "Auditor"
+            ? "AUDITOR"
+            : "COBRADOR";
 
-    api.createUser({
-      username: data.username,
-      email: `${data.username}@clearminds.com`,
-      nombre: data.nombre,
-      cargo: data.cargo,
-      rol: backendRole,
-      permisos: data.permisos,
-      estado: data.estado === 'activo' ? 'ACTIVO' : 'INACTIVO',
-    }).then((created) => {
-      if (created?.id) {
-        setUsers((prev) => prev.map((u) => u.username === data.username ? { ...u, id: created.id } : u));
-      }
-    }).catch((err) => {
-      console.warn('No se pudo sincronizar usuario con backend:', err);
-    });
+    api
+      .createUser({
+        username: data.username,
+        email: `${data.username}@clearminds.com`,
+        nombre: data.nombre,
+        cargo: data.cargo,
+        rol: backendRole,
+        permisos: data.permisos,
+        estado: data.estado === "activo" ? "ACTIVO" : "INACTIVO",
+      })
+      .then((created) => {
+        if (created?.id) {
+          setUsers((prev) =>
+            prev.map((u) =>
+              u.username === data.username ? { ...u, id: created.id } : u,
+            ),
+          );
+        }
+      })
+      .catch((err) => {
+        console.warn("No se pudo sincronizar usuario con backend:", err);
+      });
 
-    logAudit('usuarios', 'crear', 'usuario', newId, undefined, {
-      username: newUser.username,
-      nombre: newUser.nombre,
-      cargo: newUser.cargo,
-      perfilBase: newUser.perfilBase,
-    }, 'Creación de nuevo usuario');
+    logAudit(
+      "usuarios",
+      "crear",
+      "usuario",
+      newId,
+      undefined,
+      {
+        username: newUser.username,
+        nombre: newUser.nombre,
+        cargo: newUser.cargo,
+        perfilBase: newUser.perfilBase,
+      },
+      "Creación de nuevo usuario",
+    );
     return newUser;
   };
 
@@ -1646,30 +2105,59 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const existing = users.find((u) => u.id === id);
     if (!existing) return;
     const now = getNowString();
-    const updated = { ...existing, ...data, updatedAt: now, updatedBy: currentUser.username };
+    const updated = {
+      ...existing,
+      ...data,
+      updatedAt: now,
+      updatedBy: currentUser.username,
+    };
     setUsers((prev) => prev.map((u) => (u.id === id ? updated : u)));
 
     if (id && id.length > 15) {
-      const backendRole = data.perfilBase === 'Administrador' ? 'ADMIN'
-        : data.perfilBase === 'Supervisor' ? 'SUPERVISOR'
-        : data.perfilBase === 'Auditor' ? 'AUDITOR'
-        : data.perfilBase ? 'COBRADOR' : undefined;
+      const backendRole =
+        data.perfilBase === "Administrador"
+          ? "ADMIN"
+          : data.perfilBase === "Supervisor"
+            ? "SUPERVISOR"
+            : data.perfilBase === "Auditor"
+              ? "AUDITOR"
+              : data.perfilBase
+                ? "COBRADOR"
+                : undefined;
 
-      api.updateUser(id, {
-        nombre: data.nombre,
-        cargo: data.cargo,
-        rol: backendRole,
-        estado: data.estado ? (data.estado === 'activo' ? 'ACTIVO' : 'INACTIVO') : undefined,
-        permisos: data.permisos,
-      }).catch((err) => {
-        console.warn('No se pudo actualizar usuario en backend:', err);
-      });
+      api
+        .updateUser(id, {
+          nombre: data.nombre,
+          cargo: data.cargo,
+          rol: backendRole,
+          estado: data.estado
+            ? data.estado === "activo"
+              ? "ACTIVO"
+              : "INACTIVO"
+            : undefined,
+          permisos: data.permisos,
+        })
+        .catch((err) => {
+          console.warn("No se pudo actualizar usuario en backend:", err);
+        });
     }
 
-    logAudit('usuarios', 'modificar', 'usuario', id, existing, updated, 'Modificación de perfil de usuario');
+    logAudit(
+      "usuarios",
+      "modificar",
+      "usuario",
+      id,
+      existing,
+      updated,
+      "Modificación de perfil de usuario",
+    );
   };
 
-  const updateUserPermissions = (userId: string, newPermissions: UserPermissions, motivo?: string) => {
+  const updateUserPermissions = (
+    userId: string,
+    newPermissions: UserPermissions,
+    motivo?: string,
+  ) => {
     const existing = users.find((u) => u.id === userId);
     if (!existing) return;
     const now = getNowString();
@@ -1684,42 +2172,61 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     if (userId && userId.length > 15) {
       api.updateUser(userId, { permisos: newPermissions }).catch((err) => {
-        console.warn('No se pudo actualizar permisos en backend:', err);
+        console.warn("No se pudo actualizar permisos en backend:", err);
       });
     }
 
     logAudit(
-      'usuarios',
-      'cambiar_permisos',
-      'usuario',
+      "usuarios",
+      "cambiar_permisos",
+      "usuario",
       userId,
       { permisosPrevios: existing.permisos },
       { permisosNuevos: newPermissions },
-      motivo || `Configuración personalizada de permisos para ${existing.nombre} (${existing.username})`,
-      'exitoso',
-      'interfaz',
-      currentUser.username
+      motivo ||
+        `Configuración personalizada de permisos para ${existing.nombre} (${existing.username})`,
+      "exitoso",
+      "interfaz",
+      currentUser.username,
     );
   };
 
   // --- EXPORTACIÓN EJECUTIVA A EXCEL (.XLSX) CON DISENO CORPORATIVO CLEAR MINDS ---
-  const exportToCSV = (filename: string, headers: string[], rows: (string | number | undefined | null)[][]) => {
-    let cleanTitle = filename.replace(/[_-]/g, ' ').replace(/\.csv$/i, '').trim();
+  const exportToCSV = (
+    filename: string,
+    headers: string[],
+    rows: (string | number | undefined | null)[][],
+  ) => {
+    let cleanTitle = filename
+      .replace(/[_-]/g, " ")
+      .replace(/\.csv$/i, "")
+      .trim();
     let subtitle: string | undefined = undefined;
 
-    if (filename.toLowerCase().includes('historial-cobros') || filename.toLowerCase().includes('historial_cobros')) {
-      cleanTitle = 'Historial de cobros · Banco Pichincha · Corriente ···4521';
-      subtitle = 'Periodo: noviembre 2026 · Saldo según cobros registrados (no es el saldo bancario)';
-    } else if (filename.toLowerCase().includes('cuentas_por_cobrar') || filename.toLowerCase().includes('deudas')) {
-      cleanTitle = 'Cuentas Por Cobrar (Deudas)';
-      subtitle = 'Periodo: noviembre de 2026 · Saldo según registros contables y cobranza';
-    } else if (filename.toLowerCase().includes('facturas')) {
-      cleanTitle = 'Facturas y Documentos Tributarios';
-      subtitle = 'Periodo: noviembre de 2026 · Saldo según registros contables y cobranza';
+    if (
+      filename.toLowerCase().includes("historial-cobros") ||
+      filename.toLowerCase().includes("historial_cobros")
+    ) {
+      cleanTitle = "Historial de cobros · Banco Pichincha · Corriente ···4521";
+      subtitle =
+        "Periodo: noviembre 2026 · Saldo según cobros registrados (no es el saldo bancario)";
+    } else if (
+      filename.toLowerCase().includes("cuentas_por_cobrar") ||
+      filename.toLowerCase().includes("deudas")
+    ) {
+      cleanTitle = "Cuentas Por Cobrar (Deudas)";
+      subtitle =
+        "Periodo: noviembre de 2026 · Saldo según registros contables y cobranza";
+    } else if (filename.toLowerCase().includes("facturas")) {
+      cleanTitle = "Facturas y Documentos Tributarios";
+      subtitle =
+        "Periodo: noviembre de 2026 · Saldo según registros contables y cobranza";
     }
 
-    const titleCapitalized = cleanTitle.charAt(0).toUpperCase() + cleanTitle.slice(1);
-    const userDisplayName = currentUser.nombre || currentUser.username || 'Sofía Supervisora';
+    const titleCapitalized =
+      cleanTitle.charAt(0).toUpperCase() + cleanTitle.slice(1);
+    const userDisplayName =
+      currentUser.nombre || currentUser.username || "Sofía Supervisora";
 
     // Generación de libro nativo de Microsoft Excel (.xlsx) con paleta corporativa y formato contable
     exportExecutiveExcel(
@@ -1728,23 +2235,27 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       headers,
       rows,
       subtitle,
-      userDisplayName
+      userDisplayName,
     ).catch((err) => {
-      console.warn('Fallback de contingencia a CSV simple:', err);
+      console.warn("Fallback de contingencia a CSV simple:", err);
       // Fallback a archivo CSV plano
       const escapeCell = (val: string | number | undefined | null) => {
         if (val === undefined || val === null) return '""';
         const str = String(val).replace(/"/g, '""');
         return `"${str}"`;
       };
-      const headerLine = headers.map(escapeCell).join(';');
-      const bodyLines = rows.map((row) => row.map(escapeCell).join(';'));
-      const csvContent = '\uFEFFsep=;\r\n' + [headerLine, ...bodyLines].join('\r\n');
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const headerLine = headers.map(escapeCell).join(";");
+      const bodyLines = rows.map((row) => row.map(escapeCell).join(";"));
+      const csvContent =
+        "\uFEFFsep=;\r\n" + [headerLine, ...bodyLines].join("\r\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.setAttribute('href', url);
-      link.setAttribute('download', `${filename.replace(/\.csv$/, '')}_${new Date().toISOString().slice(0, 10)}.csv`);
+      const link = document.createElement("a");
+      link.setAttribute("href", url);
+      link.setAttribute(
+        "download",
+        `${filename.replace(/\.csv$/, "")}_${new Date().toISOString().slice(0, 10)}.csv`,
+      );
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -1752,15 +2263,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     });
 
     logAudit(
-      'reportes',
-      'modificar',
-      'reporte_excel',
+      "reportes",
+      "modificar",
+      "reporte_excel",
       filename,
       undefined,
       { archivo: filename, totalFilas: rows.length },
       `Exportación ejecutiva de reporte a archivo Excel (.xlsx) (${rows.length} filas)`,
-      'exitoso',
-      'interfaz'
+      "exitoso",
+      "interfaz",
     );
   };
 
@@ -1768,28 +2279,23 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     title: string,
     headers: string[],
     rows: (string | number | undefined | null)[][],
-    subtitle?: string
+    subtitle?: string,
   ) => {
-    const userDisplayName = currentUser.nombre || currentUser.username || 'Sofía Supervisora';
+    const userDisplayName =
+      currentUser.nombre || currentUser.username || "Sofía Supervisora";
 
-    exportExecutivePDF(
-      title,
-      headers,
-      rows,
-      subtitle,
-      userDisplayName
-    );
+    exportExecutivePDF(title, headers, rows, subtitle, userDisplayName);
 
     logAudit(
-      'reportes',
-      'modificar',
-      'reporte_pdf',
+      "reportes",
+      "modificar",
+      "reporte_pdf",
       title,
       undefined,
       { reporte: title, totalFilas: rows.length },
       `Exportación ejecutiva de reporte a archivo PDF (${rows.length} filas)`,
-      'exitoso',
-      'interfaz'
+      "exitoso",
+      "interfaz",
     );
   };
 
@@ -1798,24 +2304,31 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     client?: Client,
     debt?: Debt,
     product?: Product,
-    saldoActual?: number
+    saldoActual?: number,
   ) => {
-    const printWindow = window.open('', '_blank');
+    const printWindow = window.open("", "_blank");
     if (!printWindow) {
-      alert('Por favor habilite las ventanas emergentes (pop-ups) en su navegador para imprimir el recibo.');
+      alert(
+        "Por favor habilite las ventanas emergentes (pop-ups) en su navegador para imprimir el recibo.",
+      );
       return;
     }
 
     const receiptNo = `REC-CMC-${payment.id.slice(0, 8).toUpperCase()}`;
-    const todayStr = new Date().toLocaleDateString('es-EC', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
+    const todayStr = new Date().toLocaleDateString("es-EC", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
     });
 
-    const saldo = saldoActual !== undefined ? saldoActual : (debt ? Math.max(0, debt.precioAcordado - payment.monto) : 0);
+    const saldo =
+      saldoActual !== undefined
+        ? saldoActual
+        : debt
+          ? Math.max(0, debt.precioAcordado - payment.monto)
+          : 0;
 
     const html = `
       <!DOCTYPE html>
@@ -1869,15 +2382,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           <div class="grid-2">
             <div class="section-card">
               <div class="card-title">Datos del Alumno / Cliente</div>
-              <div class="card-field"><strong>Nombre:</strong> ${client ? `${client.nombres} ${client.apellidos}` : 'Cliente Registrado'}</div>
-              <div class="card-field"><strong>Identificación:</strong> ${client?.cedula || 'N/A'}</div>
-              <div class="card-field"><strong>Contacto:</strong> ${client?.telefono || 'N/A'}</div>
-              <div class="card-field"><strong>Correo:</strong> ${client?.correo || 'N/A'}</div>
+              <div class="card-field"><strong>Nombre:</strong> ${client ? `${client.nombres} ${client.apellidos}` : "Cliente Registrado"}</div>
+              <div class="card-field"><strong>Identificación:</strong> ${client?.cedula || "N/A"}</div>
+              <div class="card-field"><strong>Contacto:</strong> ${client?.telefono || "N/A"}</div>
+              <div class="card-field"><strong>Correo:</strong> ${client?.correo || "N/A"}</div>
             </div>
             <div class="section-card">
               <div class="card-title">Detalles de la Obligación</div>
-              <div class="card-field"><strong>Programa / Concepto:</strong> ${product?.nombre || 'Formación Profesional'}</div>
-              <div class="card-field"><strong>ID Deuda:</strong> ${debt ? debt.id.slice(0, 13) : 'Pago Directo'}</div>
+              <div class="card-field"><strong>Programa / Concepto:</strong> ${product?.nombre || "Formación Profesional"}</div>
+              <div class="card-field"><strong>ID Deuda:</strong> ${debt ? debt.id.slice(0, 13) : "Pago Directo"}</div>
               <div class="card-field"><strong>Fecha de Pago:</strong> ${payment.fechaPago}</div>
               <div class="card-field"><strong>Estado de Conciliación:</strong> ${payment.estadoConciliacion.toUpperCase()}</div>
             </div>
@@ -1886,8 +2399,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           <div class="payment-highlight">
             <div>
               <div class="amount-label">Monto Abonado Percibido</div>
-              <div style="font-size: 11px; color: #166534; margin-top: 2px;">Método: ${payment.metodo.toUpperCase()} ${payment.bancoOrigen ? `(${payment.bancoOrigen})` : ''}</div>
-              <div style="font-size: 11px; color: #166534;">Ref / Transacción: ${payment.numeroTransaccion || payment.referencia || 'Sin número'}</div>
+              <div style="font-size: 11px; color: #166534; margin-top: 2px;">Método: ${payment.metodo.toUpperCase()} ${payment.bancoOrigen ? `(${payment.bancoOrigen})` : ""}</div>
+              <div style="font-size: 11px; color: #166534;">Ref / Transacción: ${payment.numeroTransaccion || payment.referencia || "Sin número"}</div>
             </div>
             <div class="amount-val">$${payment.monto.toFixed(2)}</div>
           </div>
@@ -1903,11 +2416,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             </thead>
             <tbody>
               <tr>
-                <td><strong>${product?.nombre || 'Cuota de Programa Académico'}</strong></td>
+                <td><strong>${product?.nombre || "Cuota de Programa Académico"}</strong></td>
                 <td style="text-align: right;">$${debt ? debt.precioAcordado.toFixed(2) : payment.monto.toFixed(2)}</td>
                 <td style="text-align: right; color: #15803d; font-weight: bold;">$${payment.monto.toFixed(2)}</td>
-                <td style="text-align: right; font-weight: bold; color: ${saldo <= 0 ? '#15803d' : '#b91c1c'};">
-                  ${saldo <= 0 ? 'PAGADO TOTAL ($0.00)' : `$${saldo.toFixed(2)}`}
+                <td style="text-align: right; font-weight: bold; color: ${saldo <= 0 ? "#15803d" : "#b91c1c"};">
+                  ${saldo <= 0 ? "PAGADO TOTAL ($0.00)" : `$${saldo.toFixed(2)}`}
                 </td>
               </tr>
             </tbody>
@@ -1943,15 +2456,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     printWindow.document.close();
 
     logAudit(
-      'cobranzas',
-      'modificar',
-      'recibo_pago',
+      "cobranzas",
+      "modificar",
+      "recibo_pago",
       payment.id,
       undefined,
       { reciboNo: receiptNo, pagoId: payment.id, monto: payment.monto },
       `Impresión de recibo oficial de pago ${receiptNo} ($${payment.monto.toFixed(2)})`,
-      'exitoso',
-      'interfaz'
+      "exitoso",
+      "interfaz",
     );
   };
 
@@ -2016,7 +2529,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 export const useApp = () => {
   const context = useContext(AppContext);
   if (!context) {
-    throw new Error('useApp must be used within an AppProvider');
+    throw new Error("useApp must be used within an AppProvider");
   }
   return context;
 };

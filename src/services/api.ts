@@ -1,4 +1,5 @@
-export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+export const API_BASE_URL =
+  import.meta.env.VITE_API_URL || "http://localhost:3000";
 
 export interface BackendUser {
   id: string;
@@ -6,8 +7,8 @@ export interface BackendUser {
   email: string;
   nombre: string;
   cargo: string;
-  rol: 'ADMIN' | 'SUPERVISOR' | 'COBRADOR' | 'AUDITOR';
-  estado: 'ACTIVO' | 'INACTIVO';
+  rol: "ADMIN" | "SUPERVISOR" | "COBRADOR" | "AUDITOR";
+  estado: "ACTIVO" | "INACTIVO";
   permisos?: any;
   createdAt: string;
   updatedAt: string;
@@ -19,8 +20,8 @@ export interface CreateUserInput {
   password?: string;
   nombre: string;
   cargo: string;
-  rol: 'ADMIN' | 'SUPERVISOR' | 'COBRADOR' | 'AUDITOR';
-  estado?: 'ACTIVO' | 'INACTIVO';
+  rol: "ADMIN" | "SUPERVISOR" | "COBRADOR" | "AUDITOR";
+  estado?: "ACTIVO" | "INACTIVO";
   permisos?: any;
 }
 
@@ -31,7 +32,7 @@ export interface BackendClient {
   apellidos: string;
   telefono: string;
   correo: string;
-  estado: 'ACTIVO' | 'INACTIVO';
+  estado: "ACTIVO" | "INACTIVO";
   notas?: string;
   createdAt: string;
   updatedAt: string;
@@ -42,7 +43,7 @@ export interface BackendProduct {
   nombre: string;
   descripcion: string;
   precioNominal: number;
-  estado: 'ACTIVO' | 'INACTIVO';
+  estado: "ACTIVO" | "INACTIVO";
   createdAt: string;
   updatedAt: string;
 }
@@ -61,7 +62,7 @@ export interface BackendDebt {
   diaCorte?: number;
   cuotas?: any[];
   observaciones?: string;
-  estado: 'PENDIENTE' | 'PARCIAL' | 'PAGADA' | 'ANULADA';
+  estado: "PENDIENTE" | "PARCIAL" | "PAGADA" | "ANULADA";
   createdAt: string;
   updatedAt: string;
 }
@@ -85,27 +86,30 @@ export interface BackendPayment {
 }
 
 export function getStoredToken(): string | null {
-  return localStorage.getItem('cmc_access_token');
+  return localStorage.getItem("cmc_access_token");
 }
 
 export function setStoredToken(token: string): void {
-  localStorage.setItem('cmc_access_token', token);
+  localStorage.setItem("cmc_access_token", token);
 }
 
 export function clearStoredToken(): void {
-  localStorage.removeItem('cmc_access_token');
+  localStorage.removeItem("cmc_access_token");
 }
 
-async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+async function request<T>(
+  endpoint: string,
+  options: RequestInit = {},
+): Promise<T> {
   const token = getStoredToken();
   const isFormData = options.body instanceof FormData;
   const headers: Record<string, string> = {
-    ...(!isFormData ? { 'Content-Type': 'application/json' } : {}),
+    ...(!isFormData ? { "Content-Type": "application/json" } : {}),
     ...(options.headers as Record<string, string>),
   };
 
   if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
+    headers["Authorization"] = `Bearer ${token}`;
   }
 
   let response = await fetch(`${API_BASE_URL}${endpoint}`, {
@@ -114,9 +118,13 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
   });
 
   // Reintento sin cabecera de autorización para endpoints públicos si el token local expiró o es inválido
-  if (response.status === 401 && token && endpoint.includes('/documents/analyze')) {
+  if (
+    response.status === 401 &&
+    token &&
+    endpoint.includes("/documents/analyze")
+  ) {
     const fallbackHeaders = { ...headers };
-    delete fallbackHeaders['Authorization'];
+    delete fallbackHeaders["Authorization"];
     response = await fetch(`${API_BASE_URL}${endpoint}`, {
       ...options,
       headers: fallbackHeaders,
@@ -134,10 +142,13 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
 export const api = {
   // Autenticación
   async login(usernameOrEmail: string, password: string) {
-    const data = await request<{ accessToken: string; user: any }>('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ usernameOrEmail, password }),
-    });
+    const data = await request<{ accessToken: string; user: any }>(
+      "/auth/login",
+      {
+        method: "POST",
+        body: JSON.stringify({ usernameOrEmail, password }),
+      },
+    );
     if (data.accessToken) {
       setStoredToken(data.accessToken);
     }
@@ -145,12 +156,12 @@ export const api = {
   },
 
   async getMe() {
-    return request<BackendUser>('/auth/me');
+    return request<BackendUser>("/auth/me");
   },
 
   async logout() {
     try {
-      await request('/auth/logout', { method: 'POST' });
+      await request("/auth/logout", { method: "POST" });
     } catch {
       // Ignorar fallo de red en logout
     } finally {
@@ -159,16 +170,28 @@ export const api = {
   },
 
   // Gestión de Usuarios
-  async getUsers(params: { search?: string; rol?: string; estado?: string; page?: number; limit?: number } = {}) {
+  async getUsers(
+    params: {
+      search?: string;
+      rol?: string;
+      estado?: string;
+      page?: number;
+      limit?: number;
+    } = {},
+  ) {
     const query = new URLSearchParams();
-    if (params.search) query.append('search', params.search);
-    if (params.rol && params.rol !== 'all') query.append('rol', params.rol.toUpperCase());
-    if (params.estado && params.estado !== 'all') query.append('estado', params.estado.toUpperCase());
-    if (params.page) query.append('page', String(params.page));
-    if (params.limit) query.append('limit', String(params.limit));
+    if (params.search) query.append("search", params.search);
+    if (params.rol && params.rol !== "all")
+      query.append("rol", params.rol.toUpperCase());
+    if (params.estado && params.estado !== "all")
+      query.append("estado", params.estado.toUpperCase());
+    if (params.page) query.append("page", String(params.page));
+    if (params.limit) query.append("limit", String(params.limit));
 
     const qs = query.toString();
-    return request<{ items: BackendUser[]; total: number; totalPages: number }>(`/users${qs ? `?${qs}` : ''}`);
+    return request<{ items: BackendUser[]; total: number; totalPages: number }>(
+      `/users${qs ? `?${qs}` : ""}`,
+    );
   },
 
   async getUserById(id: string) {
@@ -176,86 +199,121 @@ export const api = {
   },
 
   async createUser(input: CreateUserInput) {
-    return request<BackendUser>('/users', {
-      method: 'POST',
+    return request<BackendUser>("/users", {
+      method: "POST",
       body: JSON.stringify({
         ...input,
-        password: input.password || 'Admin123*',
-        estado: input.estado || 'ACTIVO',
+        password: input.password || "Admin123*",
+        estado: input.estado || "ACTIVO",
       }),
     });
   },
 
   async updateUser(id: string, input: Partial<CreateUserInput>) {
     return request<BackendUser>(`/users/${id}`, {
-      method: 'PATCH',
+      method: "PATCH",
       body: JSON.stringify(input),
     });
   },
 
   // Clientes
-  async getClients(params: { search?: string; estado?: string; skip?: number; take?: number } = {}) {
+  async getClients(
+    params: {
+      search?: string;
+      estado?: string;
+      skip?: number;
+      take?: number;
+    } = {},
+  ) {
     const query = new URLSearchParams();
-    if (params.search) query.append('search', params.search);
-    if (params.estado && params.estado !== 'all') query.append('estado', params.estado.toUpperCase());
-    if (params.skip !== undefined) query.append('skip', String(params.skip));
-    if (params.take !== undefined) query.append('take', String(params.take));
+    if (params.search) query.append("search", params.search);
+    if (params.estado && params.estado !== "all")
+      query.append("estado", params.estado.toUpperCase());
+    if (params.skip !== undefined) query.append("skip", String(params.skip));
+    if (params.take !== undefined) query.append("take", String(params.take));
 
     const qs = query.toString();
-    return request<{ items: BackendClient[]; total: number }>(`/clients${qs ? `?${qs}` : ''}`);
+    return request<{ items: BackendClient[]; total: number }>(
+      `/clients${qs ? `?${qs}` : ""}`,
+    );
   },
 
-  async createClient(data: Omit<BackendClient, 'id' | 'createdAt' | 'updatedAt'>) {
-    return request<BackendClient>('/clients', {
-      method: 'POST',
+  async createClient(
+    data: Omit<BackendClient, "id" | "createdAt" | "updatedAt">,
+  ) {
+    return request<BackendClient>("/clients", {
+      method: "POST",
       body: JSON.stringify(data),
     });
   },
 
   async updateClient(id: string, data: Partial<BackendClient>) {
     return request<BackendClient>(`/clients/${id}`, {
-      method: 'PATCH',
+      method: "PATCH",
       body: JSON.stringify(data),
     });
   },
 
   // Productos
-  async getProducts(params: { search?: string; estado?: string; skip?: number; take?: number } = {}) {
+  async getProducts(
+    params: {
+      search?: string;
+      estado?: string;
+      skip?: number;
+      take?: number;
+    } = {},
+  ) {
     const query = new URLSearchParams();
-    if (params.search) query.append('search', params.search);
-    if (params.estado && params.estado !== 'all') query.append('estado', params.estado.toUpperCase());
-    if (params.skip !== undefined) query.append('skip', String(params.skip));
-    if (params.take !== undefined) query.append('take', String(params.take));
+    if (params.search) query.append("search", params.search);
+    if (params.estado && params.estado !== "all")
+      query.append("estado", params.estado.toUpperCase());
+    if (params.skip !== undefined) query.append("skip", String(params.skip));
+    if (params.take !== undefined) query.append("take", String(params.take));
 
     const qs = query.toString();
-    return request<{ items: BackendProduct[]; total: number }>(`/products${qs ? `?${qs}` : ''}`);
+    return request<{ items: BackendProduct[]; total: number }>(
+      `/products${qs ? `?${qs}` : ""}`,
+    );
   },
 
-  async createProduct(data: Omit<BackendProduct, 'id' | 'createdAt' | 'updatedAt'>) {
-    return request<BackendProduct>('/products', {
-      method: 'POST',
+  async createProduct(
+    data: Omit<BackendProduct, "id" | "createdAt" | "updatedAt">,
+  ) {
+    return request<BackendProduct>("/products", {
+      method: "POST",
       body: JSON.stringify(data),
     });
   },
 
   async updateProduct(id: string, data: Partial<BackendProduct>) {
     return request<BackendProduct>(`/products/${id}`, {
-      method: 'PATCH',
+      method: "PATCH",
       body: JSON.stringify(data),
     });
   },
 
   // Deudas
-  async getDebts(params: { clienteId?: string; productoId?: string; estado?: string; skip?: number; take?: number } = {}) {
+  async getDebts(
+    params: {
+      clienteId?: string;
+      productoId?: string;
+      estado?: string;
+      skip?: number;
+      take?: number;
+    } = {},
+  ) {
     const query = new URLSearchParams();
-    if (params.clienteId) query.append('clienteId', params.clienteId);
-    if (params.productoId) query.append('productoId', params.productoId);
-    if (params.estado && params.estado !== 'all') query.append('estado', params.estado.toUpperCase());
-    if (params.skip !== undefined) query.append('skip', String(params.skip));
-    if (params.take !== undefined) query.append('take', String(params.take));
+    if (params.clienteId) query.append("clienteId", params.clienteId);
+    if (params.productoId) query.append("productoId", params.productoId);
+    if (params.estado && params.estado !== "all")
+      query.append("estado", params.estado.toUpperCase());
+    if (params.skip !== undefined) query.append("skip", String(params.skip));
+    if (params.take !== undefined) query.append("take", String(params.take));
 
     const qs = query.toString();
-    return request<{ items: BackendDebt[]; total: number }>(`/debts${qs ? `?${qs}` : ''}`);
+    return request<{ items: BackendDebt[]; total: number }>(
+      `/debts${qs ? `?${qs}` : ""}`,
+    );
   },
 
   async createDebt(data: {
@@ -269,35 +327,48 @@ export const api = {
     diaCorte?: number;
     observaciones?: string;
   }) {
-    return request<BackendDebt>('/debts', {
-      method: 'POST',
+    return request<BackendDebt>("/debts", {
+      method: "POST",
       body: JSON.stringify(data),
     });
   },
 
   // Pagos
-  async getPayments(params: { clienteId?: string; deudaId?: string; metodo?: string; estadoRegistro?: string } = {}) {
+  async getPayments(
+    params: {
+      clienteId?: string;
+      deudaId?: string;
+      metodo?: string;
+      estadoRegistro?: string;
+    } = {},
+  ) {
     const query = new URLSearchParams();
-    if (params.clienteId) query.append('clienteId', params.clienteId);
-    if (params.deudaId) query.append('deudaId', params.deudaId);
-    if (params.metodo) query.append('metodo', params.metodo.toUpperCase());
-    if (params.estadoRegistro) query.append('estadoRegistro', params.estadoRegistro.toUpperCase());
+    if (params.clienteId) query.append("clienteId", params.clienteId);
+    if (params.deudaId) query.append("deudaId", params.deudaId);
+    if (params.metodo) query.append("metodo", params.metodo.toUpperCase());
+    if (params.estadoRegistro)
+      query.append("estadoRegistro", params.estadoRegistro.toUpperCase());
 
     const qs = query.toString();
-    return request<{ items: BackendPayment[]; total: number }>(`/payments${qs ? `?${qs}` : ''}`);
+    return request<{ items: BackendPayment[]; total: number }>(
+      `/payments${qs ? `?${qs}` : ""}`,
+    );
   },
 
-  async createPayment(data: {
-    deudaId: string;
-    clienteId: string;
-    monto: number;
-    fechaPago: string;
-    metodo: string;
-    bancoOrigen?: string;
-    numeroTransaccion?: string;
-    referencia?: string;
-    observaciones?: string;
-  }, file?: File) {
+  async createPayment(
+    data: {
+      deudaId: string;
+      clienteId: string;
+      monto: number;
+      fechaPago: string;
+      metodo: string;
+      bancoOrigen?: string;
+      numeroTransaccion?: string;
+      referencia?: string;
+      observaciones?: string;
+    },
+    file?: File,
+  ) {
     if (file) {
       const formData = new FormData();
       Object.entries(data).forEach(([key, value]) => {
@@ -305,51 +376,60 @@ export const api = {
           formData.append(key, String(value));
         }
       });
-      formData.append('comprobante', file);
+      formData.append("comprobante", file);
 
-      return request<BackendPayment>('/payments', {
-        method: 'POST',
+      return request<BackendPayment>("/payments", {
+        method: "POST",
         body: formData,
       });
     }
 
-    return request<BackendPayment>('/payments', {
-      method: 'POST',
+    return request<BackendPayment>("/payments", {
+      method: "POST",
       body: JSON.stringify(data),
     });
   },
 
   // Documentos OCR (Amazon Textract)
-  async analyzeDocument(file: File, documentType: 'TRANSFER' | 'INVOICE'): Promise<AnalyzeDocumentResponse> {
+  async analyzeDocument(
+    file: File,
+    documentType: "TRANSFER" | "INVOICE",
+  ): Promise<AnalyzeDocumentResponse> {
     const formData = new FormData();
-    formData.append('file', file);
-    formData.append('documentType', documentType);
+    formData.append("file", file);
+    formData.append("documentType", documentType);
 
-    return request<AnalyzeDocumentResponse>('/documents/analyze', {
-      method: 'POST',
+    return request<AnalyzeDocumentResponse>("/documents/analyze", {
+      method: "POST",
       body: formData,
     });
   },
 
   async confirmDocument(analysisId: string, data: ConfirmDocumentInput) {
-    return request<{ message: string; entityId: string; analysisId: string; status: string }>(
-      `/documents/analyses/${analysisId}/confirm`,
-      {
-        method: 'POST',
-        body: JSON.stringify(data),
-      },
-    );
+    return request<{
+      message: string;
+      entityId: string;
+      analysisId: string;
+      status: string;
+    }>(`/documents/analyses/${analysisId}/confirm`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
   },
 
-  async getDocumentAnalysis(analysisId: string): Promise<AnalyzeDocumentResponse> {
-    return request<AnalyzeDocumentResponse>(`/documents/analyses/${analysisId}`);
+  async getDocumentAnalysis(
+    analysisId: string,
+  ): Promise<AnalyzeDocumentResponse> {
+    return request<AnalyzeDocumentResponse>(
+      `/documents/analyses/${analysisId}`,
+    );
   },
 };
 
 export interface AnalyzeDocumentResponse {
   cached: boolean;
   analysisId: string;
-  documentType: 'TRANSFER' | 'INVOICE';
+  documentType: "TRANSFER" | "INVOICE";
   status: string;
   confidenceScore: number;
   requiresReview: boolean;
@@ -401,4 +481,3 @@ export interface ConfirmDocumentInput {
   banco?: string;
   observations?: string;
 }
-

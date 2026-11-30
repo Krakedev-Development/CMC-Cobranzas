@@ -1,33 +1,24 @@
-import React, { useState, useMemo } from 'react';
-import { useApp } from '../context/AppContext';
-import { Payment, BankMovement, Reconciliation, Debt, Client, Product } from '../types';
+import React, { useState, useMemo } from "react";
+import { useApp } from "../context/AppContext";
+import { BankMovement, Reconciliation } from "../types";
 import {
   Scale,
   Sparkles,
   Upload,
-  Download,
   AlertTriangle,
   CheckCircle2,
   Clock,
-  ArrowRight,
-  RotateCcw,
   Search,
-  Eye,
   FileSpreadsheet,
   X,
-  ShieldAlert,
-  HelpCircle,
   Link,
-  Unlink,
   CreditCard,
   Building,
-  User,
   Check,
   Receipt,
-  Layers,
-} from 'lucide-react';
-import { CustomSelect } from '../components/common/CustomSelect';
-import { Pagination } from '../components/common/Pagination';
+} from "lucide-react";
+import { CustomSelect } from "../components/common/CustomSelect";
+import { Pagination } from "../components/common/Pagination";
 
 export const ReconciliationView: React.FC = () => {
   const {
@@ -39,84 +30,108 @@ export const ReconciliationView: React.FC = () => {
     products,
     getDebtFinancials,
     registerPayment,
-    runAutoReconciliation,
     reconcileManually,
     undoReconciliation,
     importBankMovements,
     hasPermission,
-    logAudit,
-    currentUser,
   } = useApp();
 
-  const [activeTab, setActiveTab] = useState<'manual' | 'banco'>('manual');
+  const [activeTab, setActiveTab] = useState<"manual" | "banco">("manual");
 
   // --- MANUAL RECONCILIATION TABLE STATE (TABLA DE TRANSFERENCIAS BANCARIAS) ---
-  const [transferSearchQuery, setTransferSearchQuery] = useState('');
-  const [bankStatusFilter, setBankStatusFilter] = useState('sin_asignar');
-  const [bankNameFilter, setBankNameFilter] = useState('all');
+  const [transferSearchQuery, setTransferSearchQuery] = useState("");
+  const [bankStatusFilter, setBankStatusFilter] = useState("sin_asignar");
+  const [bankNameFilter, setBankNameFilter] = useState("all");
   const [manualCurrentPage, setManualCurrentPage] = useState(1);
   const [manualPageSize, setManualPageSize] = useState(15);
 
   // --- EXTRACTO BANCARIO TABLA STATE ---
-  const [statementSearchQuery, setStatementSearchQuery] = useState('');
-  const [statementBankFilter, setStatementBankFilter] = useState('all');
-  const [statementStatusFilter, setStatementStatusFilter] = useState('all');
+  const [statementSearchQuery, setStatementSearchQuery] = useState("");
+  const [statementBankFilter, setStatementBankFilter] = useState("all");
+  const [statementStatusFilter, setStatementStatusFilter] = useState("all");
   const [statementCurrentPage, setStatementCurrentPage] = useState(1);
   const [statementPageSize, setStatementPageSize] = useState(15);
 
   // Upload bank statement modal state & notifications
-  const [importNotification, setImportNotification] = useState<string | null>(null);
-  const [uploadBankName, setUploadBankName] = useState('Banco Pichincha');
-  const [selectedFileName, setSelectedFileName] = useState('');
+  const [importNotification, setImportNotification] = useState<string | null>(
+    null,
+  );
+  const [uploadBankName, setUploadBankName] = useState("Banco Pichincha");
+  const [selectedFileName, setSelectedFileName] = useState("");
 
   // Modal to Link a Transfer to a Rubro/Debt or Payment
-  const [movementToLink, setMovementToLink] = useState<BankMovement | null>(null);
-  const [linkTargetType, setLinkTargetType] = useState<'rubro' | 'pago'>('rubro');
-  const [rubroSearchText, setRubroSearchText] = useState('');
-  const [selectedDebtIdToLink, setSelectedDebtIdToLink] = useState<string | null>(null);
-  const [selectedPaymentIdToLink, setSelectedPaymentIdToLink] = useState<string | null>(null);
-  const [linkObservation, setLinkObservation] = useState('');
-  const [linkError, setLinkError] = useState('');
-  const [linkSuccessMsg, setLinkSuccessMsg] = useState('');
+  const [movementToLink, setMovementToLink] = useState<BankMovement | null>(
+    null,
+  );
+  const [linkTargetType, setLinkTargetType] = useState<"rubro" | "pago">(
+    "rubro",
+  );
+  const [rubroSearchText, setRubroSearchText] = useState("");
+  const [selectedDebtIdToLink, setSelectedDebtIdToLink] = useState<
+    string | null
+  >(null);
+  const [selectedPaymentIdToLink, setSelectedPaymentIdToLink] = useState<
+    string | null
+  >(null);
+  const [linkObservation, setLinkObservation] = useState("");
+  const [linkError, setLinkError] = useState("");
+  const [linkSuccessMsg, setLinkSuccessMsg] = useState("");
 
   // Undo reconciliation modal
   const [undoRecItem, setUndoRecItem] = useState<Reconciliation | null>(null);
-  const [undoReason, setUndoReason] = useState('');
-  const [undoError, setUndoError] = useState('');
+  const [undoReason, setUndoReason] = useState("");
+  const [undoError, setUndoError] = useState("");
 
   // Template and import modals
   const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
 
-  const canApprove = hasPermission('conciliacion', 'aprobar');
-  const canModify = hasPermission('conciliacion', 'modificar');
+  const canApprove = hasPermission("conciliacion", "aprobar");
+  const canModify = hasPermission("conciliacion", "modificar");
 
   // Categorized counts
-  const autoReconciledPayments = payments.filter((p) => p.estadoConciliacion === 'conciliado_auto');
-  const manualReconciledPayments = payments.filter((p) => p.estadoConciliacion === 'conciliado_manual');
-  const pendingPayments = payments.filter(
-    (p) => p.estadoRegistro !== 'anulado' && (p.estadoConciliacion === 'pendiente' || p.estadoConciliacion === 'revision_manual')
+  const autoReconciledPayments = payments.filter(
+    (p) => p.estadoConciliacion === "conciliado_auto",
   );
-  const differencePayments = payments.filter((p) => p.estadoConciliacion === 'con_diferencias');
-  const unassignedMovements = bankMovements.filter((m) => m.estado === 'sin_asignar');
+  const manualReconciledPayments = payments.filter(
+    (p) => p.estadoConciliacion === "conciliado_manual",
+  );
+  const pendingPayments = payments.filter(
+    (p) =>
+      p.estadoRegistro !== "anulado" &&
+      (p.estadoConciliacion === "pendiente" ||
+        p.estadoConciliacion === "revision_manual"),
+  );
+  const differencePayments = payments.filter(
+    (p) => p.estadoConciliacion === "con_diferencias",
+  );
+  const unassignedMovements = bankMovements.filter(
+    (m) => m.estado === "sin_asignar",
+  );
 
   // Filtered bank transfers for manual reconciliation table
   const filteredTransfers = useMemo(() => {
     return bankMovements.filter((m) => {
       const matchSearch =
-        m.numeroTransaccion.toLowerCase().includes(transferSearchQuery.toLowerCase()) ||
+        m.numeroTransaccion
+          .toLowerCase()
+          .includes(transferSearchQuery.toLowerCase()) ||
         m.ordenante.toLowerCase().includes(transferSearchQuery.toLowerCase()) ||
-        m.referencia.toLowerCase().includes(transferSearchQuery.toLowerCase()) ||
+        m.referencia
+          .toLowerCase()
+          .includes(transferSearchQuery.toLowerCase()) ||
         m.banco.toLowerCase().includes(transferSearchQuery.toLowerCase());
 
-      const matchStatus = bankStatusFilter === 'all' || m.estado === bankStatusFilter;
-      const matchBank = bankNameFilter === 'all' || m.banco === bankNameFilter;
+      const matchStatus =
+        bankStatusFilter === "all" || m.estado === bankStatusFilter;
+      const matchBank = bankNameFilter === "all" || m.banco === bankNameFilter;
 
       return matchSearch && matchStatus && matchBank;
     });
   }, [bankMovements, transferSearchQuery, bankStatusFilter, bankNameFilter]);
 
-  const manualTotalPages = Math.ceil(filteredTransfers.length / manualPageSize) || 1;
+  const manualTotalPages =
+    Math.ceil(filteredTransfers.length / manualPageSize) || 1;
   const paginatedTransfers = useMemo(() => {
     const startIndex = (manualCurrentPage - 1) * manualPageSize;
     return filteredTransfers.slice(startIndex, startIndex + manualPageSize);
@@ -127,19 +142,33 @@ export const ReconciliationView: React.FC = () => {
     return bankMovements.filter((m) => {
       const matchSearch =
         !statementSearchQuery.trim() ||
-        m.numeroTransaccion.toLowerCase().includes(statementSearchQuery.toLowerCase()) ||
-        m.ordenante.toLowerCase().includes(statementSearchQuery.toLowerCase()) ||
-        m.referencia.toLowerCase().includes(statementSearchQuery.toLowerCase()) ||
+        m.numeroTransaccion
+          .toLowerCase()
+          .includes(statementSearchQuery.toLowerCase()) ||
+        m.ordenante
+          .toLowerCase()
+          .includes(statementSearchQuery.toLowerCase()) ||
+        m.referencia
+          .toLowerCase()
+          .includes(statementSearchQuery.toLowerCase()) ||
         m.banco.toLowerCase().includes(statementSearchQuery.toLowerCase());
 
-      const matchBank = statementBankFilter === 'all' || m.banco === statementBankFilter;
-      const matchStatus = statementStatusFilter === 'all' || m.estado === statementStatusFilter;
+      const matchBank =
+        statementBankFilter === "all" || m.banco === statementBankFilter;
+      const matchStatus =
+        statementStatusFilter === "all" || m.estado === statementStatusFilter;
 
       return matchSearch && matchBank && matchStatus;
     });
-  }, [bankMovements, statementSearchQuery, statementBankFilter, statementStatusFilter]);
+  }, [
+    bankMovements,
+    statementSearchQuery,
+    statementBankFilter,
+    statementStatusFilter,
+  ]);
 
-  const statementTotalPages = Math.ceil(filteredStatement.length / statementPageSize) || 1;
+  const statementTotalPages =
+    Math.ceil(filteredStatement.length / statementPageSize) || 1;
   const paginatedStatement = useMemo(() => {
     const start = (statementCurrentPage - 1) * statementPageSize;
     return filteredStatement.slice(start, start + statementPageSize);
@@ -153,12 +182,14 @@ export const ReconciliationView: React.FC = () => {
   // When opening linking modal for a transfer
   const handleOpenLinkModal = (movement: BankMovement) => {
     setMovementToLink(movement);
-    setRubroSearchText('');
+    setRubroSearchText("");
     setSelectedDebtIdToLink(null);
     setSelectedPaymentIdToLink(null);
-    setLinkObservation(`Conciliación y enlace manual de transferencia ${movement.numeroTransaccion} (${movement.banco})`);
-    setLinkError('');
-    setLinkSuccessMsg('');
+    setLinkObservation(
+      `Conciliación y enlace manual de transferencia ${movement.numeroTransaccion} (${movement.banco})`,
+    );
+    setLinkError("");
+    setLinkSuccessMsg("");
 
     // Pre-detection: check if there's an exact debt or payment candidate matching ordenante or amount
     const ord = movement.ordenante.toLowerCase();
@@ -166,14 +197,16 @@ export const ReconciliationView: React.FC = () => {
       (c) =>
         ord.includes(c.apellidos.toLowerCase()) ||
         ord.includes(c.nombres.toLowerCase()) ||
-        ord.includes(c.cedula)
+        ord.includes(c.cedula),
     );
 
     if (matchingClient) {
-      const clientDebts = debts.filter((d) => d.clienteId === matchingClient.id && d.estado !== 'anulada');
+      const clientDebts = debts.filter(
+        (d) => d.clienteId === matchingClient.id && d.estado !== "anulada",
+      );
       if (clientDebts.length > 0) {
         setSelectedDebtIdToLink(clientDebts[0].id);
-        setLinkTargetType('rubro');
+        setLinkTargetType("rubro");
         return;
       }
     }
@@ -181,17 +214,18 @@ export const ReconciliationView: React.FC = () => {
     // Check matching pending payment by transaction or amount
     const matchingPay = payments.find(
       (p) =>
-        p.estadoConciliacion !== 'conciliado_auto' &&
-        p.estadoConciliacion !== 'conciliado_manual' &&
-        p.estadoRegistro !== 'anulado' &&
-        (p.numeroTransaccion === movement.numeroTransaccion || Math.abs(p.monto - movement.monto) < 0.01)
+        p.estadoConciliacion !== "conciliado_auto" &&
+        p.estadoConciliacion !== "conciliado_manual" &&
+        p.estadoRegistro !== "anulado" &&
+        (p.numeroTransaccion === movement.numeroTransaccion ||
+          Math.abs(p.monto - movement.monto) < 0.01),
     );
 
     if (matchingPay) {
       setSelectedPaymentIdToLink(matchingPay.id);
-      setLinkTargetType('pago');
+      setLinkTargetType("pago");
     } else {
-      setLinkTargetType('rubro');
+      setLinkTargetType("rubro");
     }
   };
 
@@ -199,7 +233,7 @@ export const ReconciliationView: React.FC = () => {
   const candidateDebts = useMemo(() => {
     const query = rubroSearchText.toLowerCase().trim();
     return debts
-      .filter((d) => d.estado !== 'anulada')
+      .filter((d) => d.estado !== "anulada")
       .filter((d) => {
         if (!query) return true;
         const client = clients.find((c) => c.id === d.clienteId);
@@ -217,7 +251,11 @@ export const ReconciliationView: React.FC = () => {
   const candidatePayments = useMemo(() => {
     const query = rubroSearchText.toLowerCase().trim();
     return payments
-      .filter((p) => p.estadoRegistro !== 'anulado' && !p.estadoConciliacion.includes('conciliado'))
+      .filter(
+        (p) =>
+          p.estadoRegistro !== "anulado" &&
+          !p.estadoConciliacion.includes("conciliado"),
+      )
       .filter((p) => {
         if (!query) return true;
         const client = clients.find((c) => c.id === p.clienteId);
@@ -231,89 +269,98 @@ export const ReconciliationView: React.FC = () => {
 
   // Execute manual link
   const handleConfirmLink = async () => {
-    setLinkError('');
+    setLinkError("");
     if (!movementToLink) return;
 
-    if (linkTargetType === 'rubro') {
+    if (linkTargetType === "rubro") {
       if (!selectedDebtIdToLink) {
-        setLinkError('Debe seleccionar el rubro o deuda educativa al que se relaciona la transferencia.');
+        setLinkError(
+          "Debe seleccionar el rubro o deuda educativa al que se relaciona la transferencia.",
+        );
         return;
       }
 
       const targetDebt = debts.find((d) => d.id === selectedDebtIdToLink);
       if (!targetDebt) {
-        setLinkError('Deuda no encontrada.');
+        setLinkError("Deuda no encontrada.");
         return;
       }
 
       try {
         // 1. Create and register the payment for this debt using the transfer's exact details
-        const payment = await registerPayment(
-          {
-            deudaId: targetDebt.id,
-            clienteId: targetDebt.clienteId,
-            monto: movementToLink.monto,
-            fechaPago: movementToLink.fecha,
-            metodo: 'transferencia',
-            bancoOrigen: movementToLink.banco,
-            numeroTransaccion: movementToLink.numeroTransaccion,
-            referencia: movementToLink.referencia,
-            observaciones: linkObservation || `Enlace manual de transferencia bancaria`,
-          }
-        );
+        const payment = await registerPayment({
+          deudaId: targetDebt.id,
+          clienteId: targetDebt.clienteId,
+          monto: movementToLink.monto,
+          fechaPago: movementToLink.fecha,
+          metodo: "transferencia",
+          bancoOrigen: movementToLink.banco,
+          numeroTransaccion: movementToLink.numeroTransaccion,
+          referencia: movementToLink.referencia,
+          observaciones:
+            linkObservation || `Enlace manual de transferencia bancaria`,
+        });
 
         // 2. Reconcile the newly created payment with the bank movement
         reconcileManually(
           payment.id,
           movementToLink.id,
-          linkObservation || `Enlazado y liquidado contra rubro de programa educativo ${targetDebt.id}`
+          linkObservation ||
+            `Enlazado y liquidado contra rubro de programa educativo ${targetDebt.id}`,
         );
 
-        setLinkSuccessMsg(`Transferencia ${movementToLink.numeroTransaccion} enlazada exitosamente con el rubro del alumno.`);
+        setLinkSuccessMsg(
+          `Transferencia ${movementToLink.numeroTransaccion} enlazada exitosamente con el rubro del alumno.`,
+        );
         setTimeout(() => {
           setMovementToLink(null);
-          setLinkSuccessMsg('');
+          setLinkSuccessMsg("");
         }, 1100);
       } catch (err: any) {
-        setLinkError(err.message || 'Error al procesar el enlace.');
+        setLinkError(err.message || "Error al procesar el enlace.");
       }
     } else {
       // Link to an existing payment
       if (!selectedPaymentIdToLink) {
-        setLinkError('Debe seleccionar el pago registrado a conciliar.');
+        setLinkError("Debe seleccionar el pago registrado a conciliar.");
         return;
       }
 
       try {
-        reconcileManually(selectedPaymentIdToLink, movementToLink.id, linkObservation);
-        setLinkSuccessMsg(`Transferencia ${movementToLink.numeroTransaccion} conciliada con el pago registrado.`);
+        reconcileManually(
+          selectedPaymentIdToLink,
+          movementToLink.id,
+          linkObservation,
+        );
+        setLinkSuccessMsg(
+          `Transferencia ${movementToLink.numeroTransaccion} conciliada con el pago registrado.`,
+        );
         setTimeout(() => {
           setMovementToLink(null);
-          setLinkSuccessMsg('');
+          setLinkSuccessMsg("");
         }, 1100);
       } catch (err: any) {
-        setLinkError(err.message || 'Error al conciliar.');
+        setLinkError(err.message || "Error al conciliar.");
       }
     }
   };
 
-
   const handleConfirmUndo = (e: React.FormEvent) => {
     e.preventDefault();
-    setUndoError('');
+    setUndoError("");
 
     if (!undoRecItem) return;
     if (!undoReason || undoReason.trim().length < 5) {
-      setUndoError('Debe ingresar un motivo para deshacer la conciliación.');
+      setUndoError("Debe ingresar un motivo para deshacer la conciliación.");
       return;
     }
 
     try {
       undoReconciliation(undoRecItem.id, undoReason.trim());
       setUndoRecItem(null);
-      setUndoReason('');
+      setUndoReason("");
     } catch (err: any) {
-      setUndoError(err.message || 'Error al deshacer conciliación');
+      setUndoError(err.message || "Error al deshacer conciliación");
     }
   };
 
@@ -321,7 +368,9 @@ export const ReconciliationView: React.FC = () => {
 
   const handleProcessBankFile = () => {
     if (!bankFileObj && !selectedFileName) {
-      alert('Por favor seleccione un archivo de extracto bancario antes de continuar.');
+      alert(
+        "Por favor seleccione un archivo de extracto bancario antes de continuar.",
+      );
       return;
     }
 
@@ -331,7 +380,11 @@ export const ReconciliationView: React.FC = () => {
         const content = event.target?.result as string;
         if (!content) return;
         const lines = content.split(/\r?\n/).filter((l) => l.trim().length > 0);
-        const startIndex = lines[0].toLowerCase().includes('fecha') || lines[0].toLowerCase().includes('monto') ? 1 : 0;
+        const startIndex =
+          lines[0].toLowerCase().includes("fecha") ||
+          lines[0].toLowerCase().includes("monto")
+            ? 1
+            : 0;
         const newItems: Array<{
           fecha: string;
           monto: number;
@@ -346,10 +399,11 @@ export const ReconciliationView: React.FC = () => {
           if (parts.length >= 2) {
             newItems.push({
               fecha: parts[0] || new Date().toISOString().slice(0, 10),
-              monto: Math.abs(parseFloat(parts[1] || '0')) || 0,
-              numeroTransaccion: parts[2] || `TX-${Date.now().toString().slice(-5)}-${i}`,
-              referencia: parts[3] || 'Movimiento bancario',
-              ordenante: parts[4] || 'Identificado en extracto',
+              monto: Math.abs(parseFloat(parts[1] || "0")) || 0,
+              numeroTransaccion:
+                parts[2] || `TX-${Date.now().toString().slice(-5)}-${i}`,
+              referencia: parts[3] || "Movimiento bancario",
+              ordenante: parts[4] || "Identificado en extracto",
               banco: uploadBankName,
             });
           }
@@ -358,13 +412,13 @@ export const ReconciliationView: React.FC = () => {
         if (newItems.length > 0) {
           importBankMovements(newItems);
           setIsImportModalOpen(false);
-          setActiveTab('manual');
-          setBankStatusFilter('sin_asignar');
+          setActiveTab("manual");
+          setBankStatusFilter("sin_asignar");
           setImportNotification(
-            `Extracto de ${uploadBankName} procesado exitosamente (${newItems.length} movimientos). Las transferencias no conciliadas se muestran en Conciliación Manual.`
+            `Extracto de ${uploadBankName} procesado exitosamente (${newItems.length} movimientos). Las transferencias no conciliadas se muestran en Conciliación Manual.`,
           );
         } else {
-          alert('El archivo no contiene filas válidas de movimientos.');
+          alert("El archivo no contiene filas válidas de movimientos.");
         }
       };
       reader.readAsText(bankFileObj);
@@ -380,11 +434,11 @@ export const ReconciliationView: React.FC = () => {
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
-            onClick={() => setActiveTab('manual')}
+            onClick={() => setActiveTab("manual")}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
-              activeTab === 'manual'
-                ? 'bg-white text-slate-900 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
+              activeTab === "manual"
+                ? "bg-white text-slate-900 shadow-sm"
+                : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
             }`}
           >
             <Link className="w-4 h-4 text-sky-600" />
@@ -396,11 +450,11 @@ export const ReconciliationView: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => setActiveTab('banco')}
+            onClick={() => setActiveTab("banco")}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
-              activeTab === 'banco'
-                ? 'bg-white text-slate-900 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
+              activeTab === "banco"
+                ? "bg-white text-slate-900 shadow-sm"
+                : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
             }`}
           >
             <Building className="w-4 h-4 text-slate-600" />
@@ -411,7 +465,7 @@ export const ReconciliationView: React.FC = () => {
         <div className="flex items-center gap-2 px-2">
           <button
             onClick={() => {
-              setSelectedFileName('');
+              setSelectedFileName("");
               setIsImportModalOpen(true);
             }}
             className="px-4 py-2 bg-sky-500 hover:bg-sky-600 text-white rounded-xl text-xs font-bold flex items-center gap-2 transition-colors shadow-xs"
@@ -425,7 +479,7 @@ export const ReconciliationView: React.FC = () => {
       {/* ========================================================================= */}
       {/* TAB 1: CONCILIACIÓN MANUAL - TABLA DE TRANSFERENCIAS Y ENLACE A RUBRO    */}
       {/* ========================================================================= */}
-      {activeTab === 'manual' && (
+      {activeTab === "manual" && (
         <div className="space-y-4">
           {/* Notification when bank file is uploaded */}
           {importNotification && (
@@ -448,9 +502,13 @@ export const ReconciliationView: React.FC = () => {
           <div className="p-3.5 bg-slate-100 border border-slate-200 rounded-2xl text-xs text-slate-700 flex items-start gap-2.5">
             <Scale className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
             <div>
-              <strong>Conciliación Manual de Transferencias:</strong> A continuación se muestran los movimientos del extracto bancario
-              que <strong>no pudieron ser conciliados automáticamente</strong>.
-              Haz clic en cualquier fila o en <strong>&quot;Enlazar a Rubro&quot;</strong> para asociar la transferencia al rubro (cuota de programa/deuda) del alumno correspondiente.
+              <strong>Conciliación Manual de Transferencias:</strong> A
+              continuación se muestran los movimientos del extracto bancario que{" "}
+              <strong>no pudieron ser conciliados automáticamente</strong>. Haz
+              clic en cualquier fila o en{" "}
+              <strong>&quot;Enlazar a Rubro&quot;</strong> para asociar la
+              transferencia al rubro (cuota de programa/deuda) del alumno
+              correspondiente.
             </div>
           </div>
 
@@ -473,10 +531,10 @@ export const ReconciliationView: React.FC = () => {
             <div className="flex flex-wrap items-center gap-2.5">
               <CustomSelect
                 options={[
-                  { value: 'all', label: 'Todos los estados' },
-                  { value: 'sin_asignar', label: 'Sin Asignar (Pendientes)' },
-                  { value: 'revision', label: 'En Revisión / Dudosos' },
-                  { value: 'conciliado', label: 'Conciliados' },
+                  { value: "all", label: "Todos los estados" },
+                  { value: "sin_asignar", label: "Sin Asignar (Pendientes)" },
+                  { value: "revision", label: "En Revisión / Dudosos" },
+                  { value: "conciliado", label: "Conciliados" },
                 ]}
                 value={bankStatusFilter}
                 onChange={(val) => {
@@ -488,7 +546,7 @@ export const ReconciliationView: React.FC = () => {
 
               <CustomSelect
                 options={[
-                  { value: 'all', label: 'Todos los bancos' },
+                  { value: "all", label: "Todos los bancos" },
                   ...uniqueBanks.map((b) => ({ value: b, label: b })),
                 ]}
                 value={bankNameFilter}
@@ -505,7 +563,9 @@ export const ReconciliationView: React.FC = () => {
           <div className="bg-white rounded-2xl border border-slate-200 shadow-xs">
             <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50 rounded-t-2xl">
               <span className="text-xs text-slate-500 font-medium">
-                Mostrando <strong>{paginatedTransfers.length}</strong> de <strong>{filteredTransfers.length}</strong> transferencias bancarias
+                Mostrando <strong>{paginatedTransfers.length}</strong> de{" "}
+                <strong>{filteredTransfers.length}</strong> transferencias
+                bancarias
               </span>
               <span className="text-[11px] text-slate-400">
                 Haz clic en una fila para enlazarla con el rubro del alumno
@@ -529,21 +589,27 @@ export const ReconciliationView: React.FC = () => {
                 <tbody className="divide-y divide-slate-100">
                   {paginatedTransfers.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="py-8 text-center text-slate-400 italic">
-                        No se encontraron transferencias con los filtros aplicados.
+                      <td
+                        colSpan={8}
+                        className="py-8 text-center text-slate-400 italic"
+                      >
+                        No se encontraron transferencias con los filtros
+                        aplicados.
                       </td>
                     </tr>
                   ) : (
                     paginatedTransfers.map((m) => {
-                      const isConciliado = m.estado === 'conciliado';
+                      const isConciliado = m.estado === "conciliado";
                       return (
                         <tr
                           key={m.id}
-                          onClick={() => !isConciliado && handleOpenLinkModal(m)}
+                          onClick={() =>
+                            !isConciliado && handleOpenLinkModal(m)
+                          }
                           className={`transition-colors ${
                             isConciliado
-                              ? 'bg-slate-50/40 text-slate-500'
-                              : 'hover:bg-sky-50/40 cursor-pointer'
+                              ? "bg-slate-50/40 text-slate-500"
+                              : "hover:bg-sky-50/40 cursor-pointer"
                           }`}
                         >
                           <td className="py-3 px-4 whitespace-nowrap font-medium text-slate-700">
@@ -558,7 +624,10 @@ export const ReconciliationView: React.FC = () => {
                           <td className="py-3 px-4 whitespace-nowrap font-semibold text-slate-900">
                             {m.ordenante}
                           </td>
-                          <td className="py-3 px-4 text-slate-500 max-w-xs truncate" title={m.referencia}>
+                          <td
+                            className="py-3 px-4 text-slate-500 max-w-xs truncate"
+                            title={m.referencia}
+                          >
                             {m.referencia}
                           </td>
                           <td className="py-3 px-4 whitespace-nowrap font-mono font-extrabold text-sm text-slate-900">
@@ -568,13 +637,17 @@ export const ReconciliationView: React.FC = () => {
                             <span
                               className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
                                 isConciliado
-                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                  : m.estado === 'revision'
-                                  ? 'bg-sky-50 text-sky-700 border-sky-200'
-                                  : 'bg-amber-50 text-amber-700 border-amber-200'
+                                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                  : m.estado === "revision"
+                                    ? "bg-sky-50 text-sky-700 border-sky-200"
+                                    : "bg-amber-50 text-amber-700 border-amber-200"
                               }`}
                             >
-                              {isConciliado ? 'Conciliado' : m.estado === 'revision' ? 'En Revisión' : 'Sin Asignar'}
+                              {isConciliado
+                                ? "Conciliado"
+                                : m.estado === "revision"
+                                  ? "En Revisión"
+                                  : "Sin Asignar"}
                             </span>
                           </td>
                           <td className="py-3 px-4 text-right whitespace-nowrap">
@@ -592,7 +665,8 @@ export const ReconciliationView: React.FC = () => {
                               </button>
                             ) : (
                               <span className="text-emerald-700 font-semibold text-xs inline-flex items-center gap-1">
-                                <CheckCircle2 className="w-3.5 h-3.5" /> Enlazado
+                                <CheckCircle2 className="w-3.5 h-3.5" />{" "}
+                                Enlazado
                               </span>
                             )}
                           </td>
@@ -634,7 +708,8 @@ export const ReconciliationView: React.FC = () => {
                     Enlazar Transferencia Bancaria con Rubro Educativo
                   </h2>
                   <span className="text-[11px] text-white/80">
-                    Asocia el crédito bancario para saldar la deuda o conciliar el pago
+                    Asocia el crédito bancario para saldar la deuda o conciliar
+                    el pago
                   </span>
                 </div>
               </div>
@@ -668,21 +743,41 @@ export const ReconciliationView: React.FC = () => {
                 </span>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <span className="text-xs text-slate-500 block">Ordenante (Titular que transfirió):</span>
-                    <span className="text-sm font-bold text-slate-900">{movementToLink.ordenante}</span>
+                    <span className="text-xs text-slate-500 block">
+                      Ordenante (Titular que transfirió):
+                    </span>
+                    <span className="text-sm font-bold text-slate-900">
+                      {movementToLink.ordenante}
+                    </span>
                   </div>
                   <div>
-                    <span className="text-xs text-slate-500 block">Banco y Transacción:</span>
-                    <span className="font-semibold text-slate-800">{movementToLink.banco}</span> ·{' '}
-                    <span className="font-mono font-bold text-slate-900">{movementToLink.numeroTransaccion}</span>
+                    <span className="text-xs text-slate-500 block">
+                      Banco y Transacción:
+                    </span>
+                    <span className="font-semibold text-slate-800">
+                      {movementToLink.banco}
+                    </span>{" "}
+                    ·{" "}
+                    <span className="font-mono font-bold text-slate-900">
+                      {movementToLink.numeroTransaccion}
+                    </span>
                   </div>
                   <div>
-                    <span className="text-xs text-slate-500 block">Fecha y Referencia:</span>
-                    <span className="text-slate-700">{movementToLink.fecha}</span> ·{' '}
-                    <span className="text-slate-500 italic">{movementToLink.referencia}</span>
+                    <span className="text-xs text-slate-500 block">
+                      Fecha y Referencia:
+                    </span>
+                    <span className="text-slate-700">
+                      {movementToLink.fecha}
+                    </span>{" "}
+                    ·{" "}
+                    <span className="text-slate-500 italic">
+                      {movementToLink.referencia}
+                    </span>
                   </div>
                   <div className="text-right">
-                    <span className="text-xs text-slate-500 block">Monto Transferido:</span>
+                    <span className="text-xs text-slate-500 block">
+                      Monto Transferido:
+                    </span>
                     <span className="text-lg font-extrabold font-mono text-emerald-700">
                       ${movementToLink.monto.toFixed(2)} USD
                     </span>
@@ -694,11 +789,11 @@ export const ReconciliationView: React.FC = () => {
               <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
                 <button
                   type="button"
-                  onClick={() => setLinkTargetType('rubro')}
+                  onClick={() => setLinkTargetType("rubro")}
                   className={`px-3 py-1.5 rounded-xl font-bold text-xs transition-colors flex items-center gap-1.5 ${
-                    linkTargetType === 'rubro'
-                      ? 'bg-sky-500 text-white shadow-2xs'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    linkTargetType === "rubro"
+                      ? "bg-sky-500 text-white shadow-2xs"
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                   }`}
                 >
                   <Receipt className="w-3.5 h-3.5" />
@@ -707,11 +802,11 @@ export const ReconciliationView: React.FC = () => {
 
                 <button
                   type="button"
-                  onClick={() => setLinkTargetType('pago')}
+                  onClick={() => setLinkTargetType("pago")}
                   className={`px-3 py-1.5 rounded-xl font-bold text-xs transition-colors flex items-center gap-1.5 ${
-                    linkTargetType === 'pago'
-                      ? 'bg-sky-500 text-white shadow-2xs'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    linkTargetType === "pago"
+                      ? "bg-sky-500 text-white shadow-2xs"
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                   }`}
                 >
                   <CreditCard className="w-3.5 h-3.5" />
@@ -725,9 +820,9 @@ export const ReconciliationView: React.FC = () => {
                 <input
                   type="text"
                   placeholder={
-                    linkTargetType === 'rubro'
-                      ? 'Buscar alumno por nombre, cédula o programa educativo...'
-                      : 'Buscar pago por alumno o No. transacción...'
+                    linkTargetType === "rubro"
+                      ? "Buscar alumno por nombre, cédula o programa educativo..."
+                      : "Buscar pago por alumno o No. transacción..."
                   }
                   value={rubroSearchText}
                   onChange={(e) => setRubroSearchText(e.target.value)}
@@ -736,24 +831,35 @@ export const ReconciliationView: React.FC = () => {
               </div>
 
               {/* LISTA DE RUBROS / DEUDAS */}
-              {linkTargetType === 'rubro' && (
+              {linkTargetType === "rubro" && (
                 <div className="border border-slate-200 rounded-xl overflow-hidden max-h-56 overflow-y-auto divide-y divide-slate-100">
                   {candidateDebts.length === 0 ? (
                     <div className="p-4 text-center text-slate-400 italic">
-                      No se encontraron deudas o rubros que coincidan con la búsqueda.
+                      No se encontraron deudas o rubros que coincidan con la
+                      búsqueda.
                     </div>
                   ) : (
                     candidateDebts.map((d) => {
                       const client = clients.find((c) => c.id === d.clienteId);
-                      const product = products.find((p) => p.id === d.productoId);
+                      const product = products.find(
+                        (p) => p.id === d.productoId,
+                      );
                       const fin = getDebtFinancials(d.id);
                       const isSelected = selectedDebtIdToLink === d.id;
 
                       // Smart recommendation detection:
                       const isNameMatch =
-                        movementToLink.ordenante.toLowerCase().includes(client?.apellidos.toLowerCase() || '___') ||
-                        movementToLink.ordenante.toLowerCase().includes(client?.nombres.toLowerCase() || '___');
-                      const isAmountMatch = Math.abs((fin?.saldoPendiente || d.precioAcordado) - movementToLink.monto) < 0.01;
+                        movementToLink.ordenante
+                          .toLowerCase()
+                          .includes(client?.apellidos.toLowerCase() || "___") ||
+                        movementToLink.ordenante
+                          .toLowerCase()
+                          .includes(client?.nombres.toLowerCase() || "___");
+                      const isAmountMatch =
+                        Math.abs(
+                          (fin?.saldoPendiente || d.precioAcordado) -
+                            movementToLink.monto,
+                        ) < 0.01;
 
                       return (
                         <div
@@ -761,14 +867,16 @@ export const ReconciliationView: React.FC = () => {
                           onClick={() => setSelectedDebtIdToLink(d.id)}
                           className={`p-3 cursor-pointer flex items-center justify-between gap-3 transition-colors ${
                             isSelected
-                              ? 'bg-sky-50 font-bold text-slate-900 ring-1 ring-inset ring-sky-500'
-                              : 'hover:bg-slate-50'
+                              ? "bg-sky-50 font-bold text-slate-900 ring-1 ring-inset ring-sky-500"
+                              : "hover:bg-slate-50"
                           }`}
                         >
                           <div className="space-y-0.5">
                             <div className="flex items-center gap-2">
                               <span className="font-bold text-slate-900 text-xs">
-                                {client ? `${client.nombres} ${client.apellidos}` : d.clienteId}
+                                {client
+                                  ? `${client.nombres} ${client.apellidos}`
+                                  : d.clienteId}
                               </span>
                               <span className="font-mono text-[10px] text-slate-400">
                                 C.I: {client?.cedula}
@@ -781,13 +889,17 @@ export const ReconciliationView: React.FC = () => {
                               )}
                             </div>
                             <div className="text-[11px] text-slate-600">
-                              Rubro: <strong>{product?.nombre || d.productoId}</strong> · Precio Acordado: ${d.precioAcordado.toFixed(2)}
+                              Rubro:{" "}
+                              <strong>{product?.nombre || d.productoId}</strong>{" "}
+                              · Precio Acordado: ${d.precioAcordado.toFixed(2)}
                             </div>
                           </div>
 
                           <div className="flex items-center gap-3 shrink-0">
                             <div className="text-right">
-                              <span className="text-[10px] text-slate-400 uppercase block font-semibold">Saldo Pendiente</span>
+                              <span className="text-[10px] text-slate-400 uppercase block font-semibold">
+                                Saldo Pendiente
+                              </span>
                               <span className="font-mono font-bold text-amber-700">
                                 ${(fin?.saldoPendiente || 0).toFixed(2)}
                               </span>
@@ -801,11 +913,11 @@ export const ReconciliationView: React.FC = () => {
                               }}
                               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                                 isSelected
-                                  ? 'bg-sky-500 text-white'
-                                  : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                                  ? "bg-sky-500 text-white"
+                                  : "bg-slate-100 hover:bg-slate-200 text-slate-700"
                               }`}
                             >
-                              {isSelected ? 'Seleccionado' : 'Elegir Rubro'}
+                              {isSelected ? "Seleccionado" : "Elegir Rubro"}
                             </button>
                           </div>
                         </div>
@@ -816,7 +928,7 @@ export const ReconciliationView: React.FC = () => {
               )}
 
               {/* LISTA DE PAGOS PENDIENTES */}
-              {linkTargetType === 'pago' && (
+              {linkTargetType === "pago" && (
                 <div className="border border-slate-200 rounded-xl overflow-hidden max-h-56 overflow-y-auto divide-y divide-slate-100">
                   {candidatePayments.length === 0 ? (
                     <div className="p-4 text-center text-slate-400 italic">
@@ -832,16 +944,19 @@ export const ReconciliationView: React.FC = () => {
                           onClick={() => setSelectedPaymentIdToLink(p.id)}
                           className={`p-3 cursor-pointer flex items-center justify-between gap-3 transition-colors ${
                             isSelected
-                              ? 'bg-sky-50 font-bold text-slate-900 ring-1 ring-inset ring-sky-500'
-                              : 'hover:bg-slate-50'
+                              ? "bg-sky-50 font-bold text-slate-900 ring-1 ring-inset ring-sky-500"
+                              : "hover:bg-slate-50"
                           }`}
                         >
                           <div>
                             <span className="font-bold text-slate-900 block">
-                              {client ? `${client.nombres} ${client.apellidos}` : p.clienteId}
+                              {client
+                                ? `${client.nombres} ${client.apellidos}`
+                                : p.clienteId}
                             </span>
                             <span className="text-[11px] text-slate-500 font-mono">
-                              TX: {p.numeroTransaccion || 'S/N'} · Fecha: {p.fechaPago}
+                              TX: {p.numeroTransaccion || "S/N"} · Fecha:{" "}
+                              {p.fechaPago}
                             </span>
                           </div>
 
@@ -853,11 +968,11 @@ export const ReconciliationView: React.FC = () => {
                               type="button"
                               className={`px-3 py-1.5 rounded-lg text-xs font-bold ${
                                 isSelected
-                                  ? 'bg-sky-500 text-white'
-                                  : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                                  ? "bg-sky-500 text-white"
+                                  : "bg-slate-100 hover:bg-slate-200 text-slate-700"
                               }`}
                             >
-                              {isSelected ? 'Seleccionado' : 'Elegir'}
+                              {isSelected ? "Seleccionado" : "Elegir"}
                             </button>
                           </div>
                         </div>
@@ -883,7 +998,8 @@ export const ReconciliationView: React.FC = () => {
               {/* Botón de Confirmación */}
               <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
                 <span className="text-[11px] text-slate-400">
-                  Al confirmar, la transferencia bancaria queda conciliada y el saldo del rubro recalculado.
+                  Al confirmar, la transferencia bancaria queda conciliada y el
+                  saldo del rubro recalculado.
                 </span>
 
                 <div className="flex items-center gap-2">
@@ -912,17 +1028,21 @@ export const ReconciliationView: React.FC = () => {
       {/* ========================================================================= */}
       {/* TAB 2: EXTRACTO BANCARIO COMPLETO (LISTADO GENERAL CON DETALLE Y ENLACES) */}
       {/* ========================================================================= */}
-      {activeTab === 'banco' && (
+      {activeTab === "banco" && (
         <div className="space-y-4">
           {/* Extract Summary Stats */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
             <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
               <div>
-                <span className="text-slate-400 font-medium block">Total Líneas de Extracto</span>
+                <span className="text-slate-400 font-medium block">
+                  Total Líneas de Extracto
+                </span>
                 <span className="text-2xl font-bold text-slate-900 tabular-nums">
                   {bankMovements.length}
                 </span>
-                <span className="text-[11px] text-slate-400 block mt-0.5">Movimientos bancarios registrados</span>
+                <span className="text-[11px] text-slate-400 block mt-0.5">
+                  Movimientos bancarios registrados
+                </span>
               </div>
               <div className="p-3 bg-slate-100 rounded-xl text-slate-600">
                 <Building className="w-5 h-5" />
@@ -931,11 +1051,18 @@ export const ReconciliationView: React.FC = () => {
 
             <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
               <div>
-                <span className="text-slate-400 font-medium block">Transferencias Conciliadas</span>
-                <span className="text-2xl font-bold text-emerald-700 tabular-nums">
-                  {bankMovements.filter((m) => m.estado === 'conciliado').length}
+                <span className="text-slate-400 font-medium block">
+                  Transferencias Conciliadas
                 </span>
-                <span className="text-[11px] text-slate-400 block mt-0.5">Asociadas a pagos o rubros</span>
+                <span className="text-2xl font-bold text-emerald-700 tabular-nums">
+                  {
+                    bankMovements.filter((m) => m.estado === "conciliado")
+                      .length
+                  }
+                </span>
+                <span className="text-[11px] text-slate-400 block mt-0.5">
+                  Asociadas a pagos o rubros
+                </span>
               </div>
               <div className="p-3 bg-emerald-50 rounded-xl text-emerald-600">
                 <CheckCircle2 className="w-5 h-5" />
@@ -944,11 +1071,18 @@ export const ReconciliationView: React.FC = () => {
 
             <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
               <div>
-                <span className="text-slate-400 font-medium block">Sin Asignar (Pendientes)</span>
-                <span className="text-2xl font-bold text-amber-700 tabular-nums">
-                  {bankMovements.filter((m) => m.estado === 'sin_asignar').length}
+                <span className="text-slate-400 font-medium block">
+                  Sin Asignar (Pendientes)
                 </span>
-                <span className="text-[11px] text-slate-400 block mt-0.5">Disponibles en Conciliación Manual</span>
+                <span className="text-2xl font-bold text-amber-700 tabular-nums">
+                  {
+                    bankMovements.filter((m) => m.estado === "sin_asignar")
+                      .length
+                  }
+                </span>
+                <span className="text-[11px] text-slate-400 block mt-0.5">
+                  Disponibles en Conciliación Manual
+                </span>
               </div>
               <div className="p-3 bg-amber-50 rounded-xl text-amber-600">
                 <Clock className="w-5 h-5" />
@@ -975,10 +1109,10 @@ export const ReconciliationView: React.FC = () => {
             <div className="flex flex-wrap items-center gap-2.5">
               <CustomSelect
                 options={[
-                  { value: 'all', label: 'Todos los estados' },
-                  { value: 'conciliado', label: 'Conciliadas' },
-                  { value: 'sin_asignar', label: 'Sin Asignar (Pendientes)' },
-                  { value: 'revision', label: 'En Revisión' },
+                  { value: "all", label: "Todos los estados" },
+                  { value: "conciliado", label: "Conciliadas" },
+                  { value: "sin_asignar", label: "Sin Asignar (Pendientes)" },
+                  { value: "revision", label: "En Revisión" },
                 ]}
                 value={statementStatusFilter}
                 onChange={(val) => {
@@ -990,7 +1124,7 @@ export const ReconciliationView: React.FC = () => {
 
               <CustomSelect
                 options={[
-                  { value: 'all', label: 'Todos los bancos' },
+                  { value: "all", label: "Todos los bancos" },
                   ...uniqueBanks.map((b) => ({ value: b, label: b })),
                 ]}
                 value={statementBankFilter}
@@ -1007,7 +1141,8 @@ export const ReconciliationView: React.FC = () => {
           <div className="bg-white rounded-2xl border border-slate-200 shadow-xs">
             <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50 rounded-t-2xl">
               <span className="text-xs text-slate-700 font-bold">
-                Movimientos del Extracto Bancario ({filteredStatement.length} de {bankMovements.length})
+                Movimientos del Extracto Bancario ({filteredStatement.length} de{" "}
+                {bankMovements.length})
               </span>
               <span className="text-[11px] text-slate-400">
                 Pichincha, Pacífico, Guayaquil, Produbanco
@@ -1025,31 +1160,54 @@ export const ReconciliationView: React.FC = () => {
                     <th className="py-3 px-4">Concepto / Referencia</th>
                     <th className="py-3 px-4 text-right">Monto</th>
                     <th className="py-3 px-4 text-center">Estado</th>
-                    <th className="py-3 px-4 text-right">Conciliación / Acción</th>
+                    <th className="py-3 px-4 text-right">
+                      Conciliación / Acción
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {paginatedStatement.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="py-8 text-center text-slate-400">
-                        No se encontraron movimientos con los filtros seleccionados.
+                      <td
+                        colSpan={8}
+                        className="py-8 text-center text-slate-400"
+                      >
+                        No se encontraron movimientos con los filtros
+                        seleccionados.
                       </td>
                     </tr>
                   ) : (
                     paginatedStatement.map((bm) => {
                       const rec = reconciliations.find(
-                        (r) => r.movimientoBancarioId === bm.id && r.estado === 'conciliado'
+                        (r) =>
+                          r.movimientoBancarioId === bm.id &&
+                          r.estado === "conciliado",
                       );
-                      const payment = rec ? payments.find((p) => p.id === rec.pagoId) : null;
-                      const client = payment ? clients.find((c) => c.id === payment.clienteId) : null;
-                      const debt = payment ? debts.find((d) => d.id === payment.deudaId) : null;
-                      const product = debt ? products.find((pr) => pr.id === debt.productoId) : null;
+                      const payment = rec
+                        ? payments.find((p) => p.id === rec.pagoId)
+                        : null;
+                      const client = payment
+                        ? clients.find((c) => c.id === payment.clienteId)
+                        : null;
+                      const debt = payment
+                        ? debts.find((d) => d.id === payment.deudaId)
+                        : null;
+                      const product = debt
+                        ? products.find((pr) => pr.id === debt.productoId)
+                        : null;
 
                       return (
-                        <tr key={bm.id} className="hover:bg-slate-50 transition-colors">
-                          <td className="py-3 px-4 text-slate-500 whitespace-nowrap">{bm.fecha}</td>
+                        <tr
+                          key={bm.id}
+                          className="hover:bg-slate-50 transition-colors"
+                        >
+                          <td className="py-3 px-4 text-slate-500 whitespace-nowrap">
+                            {bm.fecha}
+                          </td>
                           <td className="py-3 px-4 whitespace-nowrap">
-                            <span className="font-semibold text-slate-700">{bm.banco}</span>
+                            <span className="font-semibold text-slate-700">
+                              {bm.banco}
+                            </span>
                           </td>
                           <td className="py-3 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">
                             {bm.numeroTransaccion}
@@ -1057,26 +1215,29 @@ export const ReconciliationView: React.FC = () => {
                           <td className="py-3 px-4 font-medium text-slate-800 whitespace-nowrap">
                             {bm.ordenante}
                           </td>
-                          <td className="py-3 px-4 text-slate-500 max-w-xs truncate" title={bm.referencia}>
+                          <td
+                            className="py-3 px-4 text-slate-500 max-w-xs truncate"
+                            title={bm.referencia}
+                          >
                             {bm.referencia}
                           </td>
                           <td className="py-3 px-4 font-bold text-slate-900 tabular-nums text-right whitespace-nowrap">
                             ${bm.monto.toFixed(2)}
                           </td>
                           <td className="py-3 px-4 text-center whitespace-nowrap">
-                            {bm.estado === 'conciliado' && (
+                            {bm.estado === "conciliado" && (
                               <span className="text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full text-[11px] font-bold border border-emerald-200 inline-flex items-center gap-1">
                                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
                                 Conciliado
                               </span>
                             )}
-                            {bm.estado === 'sin_asignar' && (
+                            {bm.estado === "sin_asignar" && (
                               <span className="text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full text-[11px] font-bold border border-amber-200 inline-flex items-center gap-1">
                                 <span className="w-1.5 h-1.5 rounded-full bg-amber-600" />
                                 Sin Asignar
                               </span>
                             )}
-                            {bm.estado === 'revision' && (
+                            {bm.estado === "revision" && (
                               <span className="text-sky-700 bg-sky-50 px-2.5 py-0.5 rounded-full text-[11px] font-bold border border-sky-200 inline-flex items-center gap-1">
                                 <span className="w-1.5 h-1.5 rounded-full bg-sky-600" />
                                 En Revisión
@@ -1084,14 +1245,19 @@ export const ReconciliationView: React.FC = () => {
                             )}
                           </td>
                           <td className="py-3 px-4 text-right whitespace-nowrap">
-                            {bm.estado === 'conciliado' ? (
+                            {bm.estado === "conciliado" ? (
                               <div className="inline-flex flex-col items-end">
                                 <span className="text-emerald-700 font-bold text-[11px] flex items-center gap-1">
                                   <Check className="w-3 h-3 text-emerald-600" />
-                                  {client ? `${client.nombres.split(' ')[0]} ${client.apellidos.split(' ')[0]}` : 'Pago vinculado'}
+                                  {client
+                                    ? `${client.nombres.split(" ")[0]} ${client.apellidos.split(" ")[0]}`
+                                    : "Pago vinculado"}
                                 </span>
                                 {product && (
-                                  <span className="text-[10px] text-slate-400 truncate max-w-[130px]" title={product.nombre}>
+                                  <span
+                                    className="text-[10px] text-slate-400 truncate max-w-[130px]"
+                                    title={product.nombre}
+                                  >
                                     {product.nombre}
                                   </span>
                                 )}
@@ -1138,7 +1304,9 @@ export const ReconciliationView: React.FC = () => {
             <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-rose-50">
               <div className="flex items-center gap-2">
                 <AlertTriangle className="w-5 h-5 text-rose-600" />
-                <h2 className="text-sm font-bold text-slate-900">Deshacer Conciliación Bancaria</h2>
+                <h2 className="text-sm font-bold text-slate-900">
+                  Deshacer Conciliación Bancaria
+                </h2>
               </div>
               <button
                 onClick={() => setUndoRecItem(null)}
@@ -1148,7 +1316,10 @@ export const ReconciliationView: React.FC = () => {
               </button>
             </div>
 
-            <form onSubmit={handleConfirmUndo} className="p-5 space-y-4 text-xs">
+            <form
+              onSubmit={handleConfirmUndo}
+              className="p-5 space-y-4 text-xs"
+            >
               {undoError && (
                 <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
@@ -1157,7 +1328,8 @@ export const ReconciliationView: React.FC = () => {
               )}
 
               <p className="text-slate-600">
-                Al revertir esta conciliación, el pago regresará al estado de pendiente y el movimiento bancario volverá a estar sin asignar.
+                Al revertir esta conciliación, el pago regresará al estado de
+                pendiente y el movimiento bancario volverá a estar sin asignar.
               </p>
 
               <div>
@@ -1201,7 +1373,9 @@ export const ReconciliationView: React.FC = () => {
             <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-[#16202E] text-white">
               <div className="flex items-center gap-2">
                 <Upload className="w-5 h-5" />
-                <h2 className="text-sm font-bold">Subir Archivo de Extracto Bancario</h2>
+                <h2 className="text-sm font-bold">
+                  Subir Archivo de Extracto Bancario
+                </h2>
               </div>
               <button
                 onClick={() => setIsImportModalOpen(false)}
@@ -1218,11 +1392,17 @@ export const ReconciliationView: React.FC = () => {
                 </label>
                 <CustomSelect
                   options={[
-                    { value: 'Banco Pichincha', label: 'Banco Pichincha' },
-                    { value: 'Banco del Pacífico', label: 'Banco del Pacífico' },
-                    { value: 'Banco Guayaquil', label: 'Banco Guayaquil' },
-                    { value: 'Produbanco', label: 'Produbanco (Grupo Promerica)' },
-                    { value: 'Banco Bolivariano', label: 'Banco Bolivariano' },
+                    { value: "Banco Pichincha", label: "Banco Pichincha" },
+                    {
+                      value: "Banco del Pacífico",
+                      label: "Banco del Pacífico",
+                    },
+                    { value: "Banco Guayaquil", label: "Banco Guayaquil" },
+                    {
+                      value: "Produbanco",
+                      label: "Produbanco (Grupo Promerica)",
+                    },
+                    { value: "Banco Bolivariano", label: "Banco Bolivariano" },
                   ]}
                   value={uploadBankName}
                   onChange={setUploadBankName}
@@ -1238,10 +1418,12 @@ export const ReconciliationView: React.FC = () => {
                 <div className="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center hover:border-sky-500 transition-colors bg-slate-50/50 cursor-pointer">
                   <FileSpreadsheet className="w-8 h-8 text-sky-500 mx-auto mb-2" />
                   <p className="text-xs font-semibold text-slate-800">
-                    {selectedFileName || 'Haz clic para seleccionar o arrastra el archivo aquí'}
+                    {selectedFileName ||
+                      "Haz clic para seleccionar o arrastra el archivo aquí"}
                   </p>
                   <p className="text-[11px] text-slate-400 mt-1">
-                    Formatos soportados: .xlsx, .xls, .csv, .txt, .ofx (hasta 25 MB)
+                    Formatos soportados: .xlsx, .xls, .csv, .txt, .ofx (hasta 25
+                    MB)
                   </p>
                   <input
                     type="file"
@@ -1265,7 +1447,11 @@ export const ReconciliationView: React.FC = () => {
               </div>
 
               <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 text-[11px]">
-                <strong>Nota del flujo:</strong> Los movimientos que se procesen y que <strong>no se logren conciliar automáticamente</strong> se listarán de inmediato en la pestaña <strong>&quot;Conciliación Manual&quot;</strong> para que puedas enlazarlos al rubro del alumno.
+                <strong>Nota del flujo:</strong> Los movimientos que se procesen
+                y que <strong>no se logren conciliar automáticamente</strong> se
+                listarán de inmediato en la pestaña{" "}
+                <strong>&quot;Conciliación Manual&quot;</strong> para que puedas
+                enlazarlos al rubro del alumno.
               </div>
             </div>
 

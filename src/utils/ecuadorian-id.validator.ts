@@ -10,40 +10,42 @@ export interface CedulaValidationResult {
 }
 
 export const ECUADOR_PROVINCES: Record<string, string> = {
-  '01': 'Azuay',
-  '02': 'Bolívar',
-  '03': 'Cañar',
-  '04': 'Carchi',
-  '05': 'Cotopaxi',
-  '06': 'Chimborazo',
-  '07': 'El Oro',
-  '08': 'Esmeraldas',
-  '09': 'Guayas',
-  '10': 'Imbabura',
-  '11': 'Loja',
-  '12': 'Los Ríos',
-  '13': 'Manabí',
-  '14': 'Morona Santiago',
-  '15': 'Napo',
-  '16': 'Pastaza',
-  '17': 'Pichincha',
-  '18': 'Tungurahua',
-  '19': 'Zamora Chinchipe',
-  '20': 'Galápagos',
-  '21': 'Sucumbíos',
-  '22': 'Orellana',
-  '23': 'Santo Domingo de los Tsáchilas',
-  '24': 'Santa Elena',
-  '30': 'Ecuatorianos en el Exterior',
+  "01": "Azuay",
+  "02": "Bolívar",
+  "03": "Cañar",
+  "04": "Carchi",
+  "05": "Cotopaxi",
+  "06": "Chimborazo",
+  "07": "El Oro",
+  "08": "Esmeraldas",
+  "09": "Guayas",
+  "10": "Imbabura",
+  "11": "Loja",
+  "12": "Los Ríos",
+  "13": "Manabí",
+  "14": "Morona Santiago",
+  "15": "Napo",
+  "16": "Pastaza",
+  "17": "Pichincha",
+  "18": "Tungurahua",
+  "19": "Zamora Chinchipe",
+  "20": "Galápagos",
+  "21": "Sucumbíos",
+  "22": "Orellana",
+  "23": "Santo Domingo de los Tsáchilas",
+  "24": "Santa Elena",
+  "30": "Ecuatorianos en el Exterior",
 };
 
-export function validateEcuadorianCedula(cedulaInput: string): CedulaValidationResult {
-  const cedula = (cedulaInput || '').trim();
+export function validateEcuadorianCedula(
+  cedulaInput: string,
+): CedulaValidationResult {
+  const cedula = (cedulaInput || "").trim();
 
   if (!/^\d{10}$/.test(cedula)) {
     return {
       isValid: false,
-      error: 'La cédula debe contener exactamente 10 dígitos numéricos.',
+      error: "La cédula debe contener exactamente 10 dígitos numéricos.",
     };
   }
 
@@ -61,11 +63,11 @@ export function validateEcuadorianCedula(cedulaInput: string): CedulaValidationR
     return {
       isValid: false,
       province,
-      error: 'El tercer dígito debe ser menor a 6 para personas naturales.',
+      error: "El tercer dígito debe ser menor a 6 para personas naturales.",
     };
   }
 
-  const digits = cedula.split('').map((d) => parseInt(d, 10));
+  const digits = cedula.split("").map((d) => parseInt(d, 10));
   const verifier = digits[9];
   const coefficients = [2, 1, 2, 1, 2, 1, 2, 1, 2];
 
@@ -82,7 +84,8 @@ export function validateEcuadorianCedula(cedulaInput: string): CedulaValidationR
     return {
       isValid: false,
       province,
-      error: 'Dígito verificador incorrecto (no coincide con el algoritmo del Registro Civil).',
+      error:
+        "Dígito verificador incorrecto (no coincide con el algoritmo del Registro Civil).",
     };
   }
 
@@ -92,13 +95,17 @@ export function validateEcuadorianCedula(cedulaInput: string): CedulaValidationR
   };
 }
 
-export function validateEcuadorianPhone(phoneInput: string): { isValid: boolean; error?: string } {
-  const clean = (phoneInput || '').replace(/\D/g, '');
+export function validateEcuadorianPhone(phoneInput: string): {
+  isValid: boolean;
+  error?: string;
+} {
+  const clean = (phoneInput || "").replace(/\D/g, "");
   if (!clean) return { isValid: true };
   if (!/^09\d{8}$/.test(clean)) {
     return {
       isValid: false,
-      error: 'El número móvil debe iniciar con 09 y tener 10 dígitos (ej: 0991234567).',
+      error:
+        "El número móvil debe iniciar con 09 y tener 10 dígitos (ej: 0991234567).",
     };
   }
   return { isValid: true };

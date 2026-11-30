@@ -1,6 +1,11 @@
-import React from 'react';
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
-import { CustomSelect } from './CustomSelect';
+import React from "react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+} from "lucide-react";
+import { CustomSelect } from "./CustomSelect";
 
 interface PaginationProps {
   currentPage: number;
@@ -21,7 +26,7 @@ export const Pagination: React.FC<PaginationProps> = ({
   pageSizeOptions = [15, 20, 25],
   onPageChange,
   onPageSizeChange,
-  className = '',
+  className = "",
 }) => {
   if (totalItems === 0) return null;
 
@@ -30,18 +35,18 @@ export const Pagination: React.FC<PaginationProps> = ({
 
   // Generate page numbers with smart ellipsis
   const getPageNumbers = () => {
-    const pages: (number | 'ellipsis')[] = [];
+    const pages: (number | "ellipsis")[] = [];
     if (totalPages <= 5) {
       for (let i = 1; i <= totalPages; i++) pages.push(i);
     } else {
       pages.push(1);
-      if (currentPage > 3) pages.push('ellipsis');
+      if (currentPage > 3) pages.push("ellipsis");
       const start = Math.max(2, currentPage - 1);
       const end = Math.min(totalPages - 1, currentPage + 1);
       for (let i = start; i <= end; i++) {
         if (!pages.includes(i)) pages.push(i);
       }
-      if (currentPage < totalPages - 2) pages.push('ellipsis');
+      if (currentPage < totalPages - 2) pages.push("ellipsis");
       if (!pages.includes(totalPages)) pages.push(totalPages);
     }
     return pages;
@@ -59,9 +64,12 @@ export const Pagination: React.FC<PaginationProps> = ({
       {/* Left: Summary and Page Size Selector */}
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-slate-500 font-medium">
-          Mostrando <strong className="text-slate-800 font-semibold">{startItem}</strong> -{' '}
-          <strong className="text-slate-800 font-semibold">{endItem}</strong> de{' '}
-          <strong className="text-slate-800 font-semibold">{totalItems}</strong> registros
+          Mostrando{" "}
+          <strong className="text-slate-800 font-semibold">{startItem}</strong>{" "}
+          - <strong className="text-slate-800 font-semibold">{endItem}</strong>{" "}
+          de{" "}
+          <strong className="text-slate-800 font-semibold">{totalItems}</strong>{" "}
+          registros
         </span>
 
         {/* Page Size Droplist */}
@@ -106,7 +114,7 @@ export const Pagination: React.FC<PaginationProps> = ({
 
         <div className="flex items-center gap-1 px-1">
           {getPageNumbers().map((p, idx) => {
-            if (p === 'ellipsis') {
+            if (p === "ellipsis") {
               return (
                 <span key={`ell-${idx}`} className="px-1 text-slate-400">
                   ...
@@ -121,8 +129,8 @@ export const Pagination: React.FC<PaginationProps> = ({
                 onClick={() => onPageChange(p)}
                 className={`min-w-7 h-7 px-2 rounded-lg text-xs font-bold transition-all ${
                   isCurrent
-                    ? 'bg-sky-500 text-white shadow-xs'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    ? "bg-sky-500 text-white shadow-xs"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                 }`}
               >
                 {p}
