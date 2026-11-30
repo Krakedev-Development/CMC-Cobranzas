@@ -301,7 +301,9 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
         notas: "",
       });
     } catch (err) {
-      setFormError(err.message || "Error al guardar el cliente");
+      const msg =
+        err instanceof Error ? err.message : "Error al guardar el cliente";
+      setFormError(msg);
     }
   };
 

@@ -296,7 +296,9 @@ export const ReconciliationView: React.FC = () => {
           setLinkSuccessMsg("");
         }, 1100);
       } catch (err) {
-        setLinkError(err.message || "Error al procesar el enlace.");
+        const msg =
+          err instanceof Error ? err.message : "Error al procesar el enlace.";
+        setLinkError(msg);
       }
     } else {
       // Link to an existing payment
@@ -319,7 +321,8 @@ export const ReconciliationView: React.FC = () => {
           setLinkSuccessMsg("");
         }, 1100);
       } catch (err) {
-        setLinkError(err.message || "Error al conciliar.");
+        const msg = err instanceof Error ? err.message : "Error al conciliar.";
+        setLinkError(msg);
       }
     }
   };
@@ -339,7 +342,9 @@ export const ReconciliationView: React.FC = () => {
       setUndoRecItem(null);
       setUndoReason("");
     } catch (err) {
-      setUndoError(err.message || "Error al deshacer conciliación");
+      const msg =
+        err instanceof Error ? err.message : "Error al deshacer conciliación";
+      setUndoError(msg);
     }
   };
 

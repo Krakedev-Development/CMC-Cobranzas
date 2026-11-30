@@ -1084,18 +1084,16 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
     } catch (err) {
       console.warn("Textract OCR:", err);
       setPayOcrExtracted(null);
+      const errMsg = err instanceof Error ? err.message : String(err);
       const isAuth =
-        String(err?.message || "")
-          .toLowerCase()
-          .includes("unauthorized") ||
-        String(err?.message || "").includes("401");
+        errMsg.toLowerCase().includes("unauthorized") || errMsg.includes("401");
       if (isAuth) {
         setPayError(
           "Aviso del servicio OCR: Autenticación requerida. Ingrese los datos del comprobante manualmente.",
         );
       } else {
         setPayError(
-          err?.message ||
+          errMsg ||
             "No se pudo leer el comprobante automáticamente. Puede ingresar los datos manualmente.",
         );
       }
@@ -1182,7 +1180,9 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
         correo: "",
       });
     } catch (err) {
-      setQuickClientError(err.message || "Error al registrar cliente");
+      const msg =
+        err instanceof Error ? err.message : "Error al registrar cliente";
+      setQuickClientError(msg);
     }
   };
 
@@ -1353,7 +1353,9 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
         setPaySuccessMsg("");
       }, 1000);
     } catch (err) {
-      setPayError(err.message || "Error al procesar el pago");
+      const msg =
+        err instanceof Error ? err.message : "Error al procesar el pago";
+      setPayError(msg);
     }
   };
 
@@ -1516,9 +1518,11 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
       setSaleOcrExtracted(null);
       setObservaciones("");
     } catch (err) {
-      setFormError(
-        err.message || "Error al registrar la venta en la base de datos",
-      );
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Error al registrar la venta en la base de datos";
+      setFormError(msg);
     }
   };
 

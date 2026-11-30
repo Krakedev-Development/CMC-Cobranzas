@@ -402,9 +402,8 @@ export const BankReconciliationView: React.FC = () => {
           setPreviewRows(parsed);
         }
       } catch (err) {
-        setUploadError(
-          `Error al procesar el archivo: ${err.message || "Formato no soportado"}`,
-        );
+        const msg = err instanceof Error ? err.message : "Formato no soportado";
+        setUploadError(`Error al procesar el archivo: ${msg}`);
       }
     };
 
@@ -539,9 +538,11 @@ export const BankReconciliationView: React.FC = () => {
 
       setOrphanMovementToLink(null);
     } catch (err) {
-      setManualLinkError(
-        err.message || "Error al procesar la conciliación manual.",
-      );
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Error al procesar la conciliación manual.";
+      setManualLinkError(msg);
     } finally {
       setIsSubmittingLink(false);
     }
