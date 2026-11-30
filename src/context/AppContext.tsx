@@ -563,7 +563,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
         return;
       }
 
-      const errMsg = err?.message || "";
+      const errMsg = err instanceof Error ? err.message : String(err);
       if (
         errMsg.includes("500") ||
         errMsg.toLowerCase().includes("internal server error")

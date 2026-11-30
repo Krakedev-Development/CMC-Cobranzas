@@ -150,18 +150,16 @@ export const InvoicesView: React.FC = () => {
         );
       }
     } catch (err) {
+      const errMsg = err instanceof Error ? err.message : String(err);
       const isAuth =
-        String(err?.message || "")
-          .toLowerCase()
-          .includes("unauthorized") ||
-        String(err?.message || "").includes("401");
+        errMsg.toLowerCase().includes("unauthorized") || errMsg.includes("401");
       if (isAuth) {
         setFormError(
           "Aviso del servicio OCR: Inicie sesión en el servidor para el análisis automático. Puede ingresar los datos manualmente.",
         );
       } else {
         setFormError(
-          err?.message ||
+          errMsg ||
             "Error al analizar la factura con Amazon Textract. Puede ingresar los datos manualmente.",
         );
       }
