@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useCallback } from "react";
 import {
   TrendingUp,
   Calendar,
@@ -121,19 +121,25 @@ export const CashFlowView: React.FC<CashFlowViewProps> = ({
   };
 
   // Helper: check if a date string 'YYYY-MM-DD' falls within the selected month
-  const isDateInSelectedMonth = (dateStr?: string): boolean => {
-    if (!dateStr) return false;
-    return dateStr.startsWith(selectedPeriodKey);
-  };
+  const isDateInSelectedMonth = useCallback(
+    (dateStr?: string): boolean => {
+      if (!dateStr) return false;
+      return dateStr.startsWith(selectedPeriodKey);
+    },
+    [selectedPeriodKey],
+  );
 
   // Helper: calculate days late from a given date string compared to today
-  const calculateDaysLate = (dateStr: string): number => {
-    const target = new Date(dateStr + "T00:00:00");
-    const now = new Date(today.toISOString().slice(0, 10) + "T00:00:00");
-    const diffTime = now.getTime() - target.getTime();
-    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-    return diffDays > 0 ? diffDays : 0;
-  };
+  const calculateDaysLate = useCallback(
+    (dateStr: string): number => {
+      const target = new Date(dateStr + "T00:00:00");
+      const now = new Date(today.toISOString().slice(0, 10) + "T00:00:00");
+      const diffTime = now.getTime() - target.getTime();
+      const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+      return diffDays > 0 ? diffDays : 0;
+    },
+    [today],
+  );
 
   // ----------------------------------------------------
   // CASH FLOW AGGREGATION ENGINE (PROYECTADO VS EJECUTADO)
@@ -217,7 +223,7 @@ export const CashFlowView: React.FC<CashFlowViewProps> = ({
       totalGap,
       efficiency,
     };
-  }, [debts, payments, selectedPeriodKey, daysInMonth]);
+  }, [debts, payments, daysInMonth, isDateInSelectedMonth]);
 
   // ----------------------------------------------------
   // LISTA DE ALUMNOS CON COMPROMISO INCUMPLIDO
@@ -308,7 +314,14 @@ export const CashFlowView: React.FC<CashFlowViewProps> = ({
 
     // Sort by days late descending
     return list.sort((a, b) => b.daysLate - a.daysLate);
-  }, [debts, clients, products, selectedPeriodKey, today]);
+  }, [
+    debts,
+    clients,
+    products,
+    getDebtFinancials,
+    isDateInSelectedMonth,
+    calculateDaysLate,
+  ]);
 
   // Filtered overdue students based on search and week filter
   const filteredOverdueStudents = useMemo(() => {

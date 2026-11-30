@@ -33,7 +33,6 @@ export const ReconciliationView: React.FC = () => {
     reconcileManually,
     undoReconciliation,
     importBankMovements,
-    hasPermission,
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<"manual" | "banco">("manual");
@@ -83,28 +82,8 @@ export const ReconciliationView: React.FC = () => {
   const [undoError, setUndoError] = useState("");
 
   // Template and import modals
-  const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
 
-  const canApprove = hasPermission("conciliacion", "aprobar");
-  const canModify = hasPermission("conciliacion", "modificar");
-
-  // Categorized counts
-  const autoReconciledPayments = payments.filter(
-    (p) => p.estadoConciliacion === "conciliado_auto",
-  );
-  const manualReconciledPayments = payments.filter(
-    (p) => p.estadoConciliacion === "conciliado_manual",
-  );
-  const pendingPayments = payments.filter(
-    (p) =>
-      p.estadoRegistro !== "anulado" &&
-      (p.estadoConciliacion === "pendiente" ||
-        p.estadoConciliacion === "revision_manual"),
-  );
-  const differencePayments = payments.filter(
-    (p) => p.estadoConciliacion === "con_diferencias",
-  );
   const unassignedMovements = bankMovements.filter(
     (m) => m.estado === "sin_asignar",
   );
@@ -316,7 +295,7 @@ export const ReconciliationView: React.FC = () => {
           setMovementToLink(null);
           setLinkSuccessMsg("");
         }, 1100);
-      } catch (err: any) {
+      } catch (err) {
         setLinkError(err.message || "Error al procesar el enlace.");
       }
     } else {
@@ -339,7 +318,7 @@ export const ReconciliationView: React.FC = () => {
           setMovementToLink(null);
           setLinkSuccessMsg("");
         }, 1100);
-      } catch (err: any) {
+      } catch (err) {
         setLinkError(err.message || "Error al conciliar.");
       }
     }
@@ -359,7 +338,7 @@ export const ReconciliationView: React.FC = () => {
       undoReconciliation(undoRecItem.id, undoReason.trim());
       setUndoRecItem(null);
       setUndoReason("");
-    } catch (err: any) {
+    } catch (err) {
       setUndoError(err.message || "Error al deshacer conciliación");
     }
   };

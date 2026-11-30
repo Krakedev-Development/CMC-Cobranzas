@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { useApp } from "../context/AppContext";
-import { Client, Debt, Payment, Invoice, AuditLog } from "../types";
+import { Client, Payment } from "../types";
 import {
   Users,
   Search,
@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 
 import { Pagination } from "../components/common/Pagination";
-import { renderBankBadge } from "./BankReconciliationView";
+import { renderBankBadge } from "../utils/bank-badge";
 import {
   validateEcuadorianCedula,
   validateEcuadorianPhone,
@@ -199,14 +199,17 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
   // Selected client audit events
   const clientAuditEvents = useMemo(() => {
     if (!selectedClientDetailId) return [];
-    return auditLogs.filter(
-      (log) =>
+    return auditLogs.filter((log) => {
+      const cambios = (log.valoresNuevos ?? {}) as {
+        clienteId?: string;
+        cliente?: string;
+      };
+      return (
         log.entidadId === selectedClientDetailId ||
-        log.valoresNuevos?.clienteId === selectedClientDetailId ||
-        log.valoresNuevos?.cliente?.includes(
-          selectedFinancials?.client.apellidos || "",
-        ),
-    );
+        cambios.clienteId === selectedClientDetailId ||
+        cambios.cliente?.includes(selectedFinancials?.client.apellidos || "")
+      );
+    });
   }, [selectedClientDetailId, auditLogs, selectedFinancials]);
 
   // Form submit con validaciones estrictas
@@ -297,7 +300,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
         correo: "",
         notas: "",
       });
-    } catch (err: any) {
+    } catch (err) {
       setFormError(err.message || "Error al guardar el cliente");
     }
   };
@@ -520,7 +523,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
             </span>
             {searchQuery && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
-                Filtro: "{searchQuery}"
+                Filtro: &quot;{searchQuery}&quot;
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}

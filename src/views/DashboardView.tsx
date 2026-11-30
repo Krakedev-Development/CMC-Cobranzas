@@ -14,7 +14,7 @@ import {
   Eye,
 } from "lucide-react";
 import { ModuleName, Payment } from "../types";
-import { renderBankBadge } from "./BankReconciliationView";
+import { renderBankBadge } from "../utils/bank-badge";
 
 interface DashboardViewProps {
   onNavigate: (module: ModuleName) => void;
@@ -39,11 +39,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   // Financial calculations
   let totalCarteraPendiente = 0;
   let totalRecaudado = 0;
-  let totalNominal = 0;
 
   debts.forEach((debt) => {
     if (debt.estado !== "anulada") {
-      totalNominal += debt.precioNominalAplicado;
       const fin = getDebtFinancials(debt.id);
       if (fin) {
         totalRecaudado += fin.validPaymentsTotal;

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useCallback } from "react";
 import { useApp } from "../context/AppContext";
 import { Debt, Product, Payment, ExtractedData, PaymentMethod } from "../types";
 import { api } from "../services/api";
@@ -69,7 +69,6 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
     registerPayment,
     cancelPayment,
     logAudit,
-    currentUser,
     exportToCSV,
     exportToPDF,
     printPaymentReceipt,
@@ -480,6 +479,9 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
         handleOpenPayModal(found);
       }
     }
+    // Solo debe reabrirse cuando cambia la deuda preseleccionada; incluir
+    // handleOpenPayModal (dependiente de getDebtFinancials) lo dispararía en cada render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preselectedDebtId, debts]);
 
   // Product autocomplete selection
@@ -510,138 +512,141 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
   const todayStr = useMemo(() => new Date().toISOString().slice(0, 10), []);
   const today = useMemo(() => new Date(), []);
 
-  const getDebtDelayInfo = (debt: Debt) => {
-    const fin = getDebtFinancials(debt.id);
-    const saldo = fin?.saldoPendiente ?? debt.precioAcordado;
-    if (
-      saldo <= 0.001 ||
-      debt.estado === "pagada" ||
-      debt.estado === "anulada"
-    ) {
-      return {
-        isOverdue: false,
-        daysDelayed: 0,
-        overdueReason: "",
-        cuotaNumero: null,
-      };
-    }
-
-    const totalAbonado = fin?.validPaymentsTotal ?? 0;
-
-    // 0. Si tiene fecha de compromiso de pago estructurada:
-    if (debt.fechaCompromisoPago) {
-      if (debt.fechaCompromisoPago < todayStr) {
-        const compDate = new Date(debt.fechaCompromisoPago);
-        const diffTime = Math.max(0, today.getTime() - compDate.getTime());
-        const daysDelayed = Math.max(
-          1,
-          Math.floor(diffTime / (1000 * 60 * 60 * 24)),
-        );
+  const getDebtDelayInfo = useCallback(
+    (debt: Debt) => {
+      const fin = getDebtFinancials(debt.id);
+      const saldo = fin?.saldoPendiente ?? debt.precioAcordado;
+      if (
+        saldo <= 0.001 ||
+        debt.estado === "pagada" ||
+        debt.estado === "anulada"
+      ) {
         return {
-          isOverdue: true,
-          daysDelayed: debt.diasMora
-            ? Math.max(debt.diasMora, daysDelayed)
-            : daysDelayed,
-          overdueReason: `Compromiso de pago vencido (${debt.fechaCompromisoPago})`,
-          vencimiento: debt.fechaCompromisoPago,
+          isOverdue: false,
+          daysDelayed: 0,
+          overdueReason: "",
           cuotaNumero: null,
         };
       }
-    }
 
-    // 0.1 Si tiene días de mora explícitos:
-    if (debt.diasMora && debt.diasMora > 0) {
-      return {
-        isOverdue: true,
-        daysDelayed: debt.diasMora,
-        overdueReason: `Mora acumulada: ${debt.diasMora} días`,
-        vencimiento: debt.fechaAdquisicion,
-        cuotaNumero: null,
-      };
-    }
+      const totalAbonado = fin?.validPaymentsTotal ?? 0;
 
-    // 1. Si la deuda tiene cuotas configuradas:
-    if (debt.cuotas && debt.cuotas.length > 0) {
-      let acumuladoEsperado = 0;
-      for (const cuota of debt.cuotas) {
-        acumuladoEsperado += cuota.monto;
-        // Si la cuota ya venció y el total abonado no la cubre completamente
-        if (
-          cuota.fechaVencimiento < todayStr &&
-          totalAbonado < acumuladoEsperado - 0.01
-        ) {
-          const dueDate = new Date(cuota.fechaVencimiento);
-          const diffTime = Math.max(0, today.getTime() - dueDate.getTime());
+      // 0. Si tiene fecha de compromiso de pago estructurada:
+      if (debt.fechaCompromisoPago) {
+        if (debt.fechaCompromisoPago < todayStr) {
+          const compDate = new Date(debt.fechaCompromisoPago);
+          const diffTime = Math.max(0, today.getTime() - compDate.getTime());
           const daysDelayed = Math.max(
             1,
             Math.floor(diffTime / (1000 * 60 * 60 * 24)),
           );
           return {
             isOverdue: true,
-            daysDelayed,
-            overdueReason: `Cuota #${cuota.numero} ($${cuota.monto.toFixed(2)}) venció el ${cuota.fechaVencimiento}`,
-            vencimiento: cuota.fechaVencimiento,
-            cuotaNumero: cuota.numero,
-          };
-        }
-      }
-    }
-
-    // 2. Si tiene día de corte mensual asignado:
-    if (debt.diaCorte) {
-      const currentDay = today.getDate();
-      const acqDate = new Date(debt.fechaAdquisicion);
-      const isPastMonth =
-        today.getFullYear() > acqDate.getFullYear() ||
-        (today.getFullYear() === acqDate.getFullYear() &&
-          today.getMonth() > acqDate.getMonth());
-
-      if (isPastMonth || currentDay > debt.diaCorte) {
-        const cutDate = new Date(
-          today.getFullYear(),
-          today.getMonth(),
-          debt.diaCorte,
-        );
-        if (today > cutDate) {
-          const daysDelayed = Math.max(
-            1,
-            Math.floor(
-              (today.getTime() - cutDate.getTime()) / (1000 * 60 * 60 * 24),
-            ),
-          );
-          return {
-            isOverdue: true,
-            daysDelayed,
-            overdueReason: `Corte mensual (Día ${debt.diaCorte}) superado con saldo impago`,
-            vencimiento: cutDate.toISOString().slice(0, 10),
+            daysDelayed: debt.diasMora
+              ? Math.max(debt.diasMora, daysDelayed)
+              : daysDelayed,
+            overdueReason: `Compromiso de pago vencido (${debt.fechaCompromisoPago})`,
+            vencimiento: debt.fechaCompromisoPago,
             cuotaNumero: null,
           };
         }
       }
-    }
 
-    // 3. Deuda estándar de contado sin pagar tras 30 días:
-    const acq = new Date(debt.fechaAdquisicion);
-    const daysSinceAcq = Math.floor(
-      (today.getTime() - acq.getTime()) / (1000 * 60 * 60 * 24),
-    );
-    if (daysSinceAcq > 30) {
+      // 0.1 Si tiene días de mora explícitos:
+      if (debt.diasMora && debt.diasMora > 0) {
+        return {
+          isOverdue: true,
+          daysDelayed: debt.diasMora,
+          overdueReason: `Mora acumulada: ${debt.diasMora} días`,
+          vencimiento: debt.fechaAdquisicion,
+          cuotaNumero: null,
+        };
+      }
+
+      // 1. Si la deuda tiene cuotas configuradas:
+      if (debt.cuotas && debt.cuotas.length > 0) {
+        let acumuladoEsperado = 0;
+        for (const cuota of debt.cuotas) {
+          acumuladoEsperado += cuota.monto;
+          // Si la cuota ya venció y el total abonado no la cubre completamente
+          if (
+            cuota.fechaVencimiento < todayStr &&
+            totalAbonado < acumuladoEsperado - 0.01
+          ) {
+            const dueDate = new Date(cuota.fechaVencimiento);
+            const diffTime = Math.max(0, today.getTime() - dueDate.getTime());
+            const daysDelayed = Math.max(
+              1,
+              Math.floor(diffTime / (1000 * 60 * 60 * 24)),
+            );
+            return {
+              isOverdue: true,
+              daysDelayed,
+              overdueReason: `Cuota #${cuota.numero} ($${cuota.monto.toFixed(2)}) venció el ${cuota.fechaVencimiento}`,
+              vencimiento: cuota.fechaVencimiento,
+              cuotaNumero: cuota.numero,
+            };
+          }
+        }
+      }
+
+      // 2. Si tiene día de corte mensual asignado:
+      if (debt.diaCorte) {
+        const currentDay = today.getDate();
+        const acqDate = new Date(debt.fechaAdquisicion);
+        const isPastMonth =
+          today.getFullYear() > acqDate.getFullYear() ||
+          (today.getFullYear() === acqDate.getFullYear() &&
+            today.getMonth() > acqDate.getMonth());
+
+        if (isPastMonth || currentDay > debt.diaCorte) {
+          const cutDate = new Date(
+            today.getFullYear(),
+            today.getMonth(),
+            debt.diaCorte,
+          );
+          if (today > cutDate) {
+            const daysDelayed = Math.max(
+              1,
+              Math.floor(
+                (today.getTime() - cutDate.getTime()) / (1000 * 60 * 60 * 24),
+              ),
+            );
+            return {
+              isOverdue: true,
+              daysDelayed,
+              overdueReason: `Corte mensual (Día ${debt.diaCorte}) superado con saldo impago`,
+              vencimiento: cutDate.toISOString().slice(0, 10),
+              cuotaNumero: null,
+            };
+          }
+        }
+      }
+
+      // 3. Deuda estándar de contado sin pagar tras 30 días:
+      const acq = new Date(debt.fechaAdquisicion);
+      const daysSinceAcq = Math.floor(
+        (today.getTime() - acq.getTime()) / (1000 * 60 * 60 * 24),
+      );
+      if (daysSinceAcq > 30) {
+        return {
+          isOverdue: true,
+          daysDelayed: daysSinceAcq - 30,
+          overdueReason: `Pago de contado pendiente por más de 30 días`,
+          vencimiento: debt.fechaAdquisicion,
+          cuotaNumero: null,
+        };
+      }
+
       return {
-        isOverdue: true,
-        daysDelayed: daysSinceAcq - 30,
-        overdueReason: `Pago de contado pendiente por más de 30 días`,
-        vencimiento: debt.fechaAdquisicion,
+        isOverdue: false,
+        daysDelayed: 0,
+        overdueReason: "",
         cuotaNumero: null,
       };
-    }
-
-    return {
-      isOverdue: false,
-      daysDelayed: 0,
-      overdueReason: "",
-      cuotaNumero: null,
-    };
-  };
+    },
+    [getDebtFinancials, todayStr, today],
+  );
 
   // Listado de todas las deudas retrasadas para la sección de alertas
   const overdueDebtsList = useMemo(() => {
@@ -649,7 +654,7 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
       .map((d) => ({ debt: d, delay: getDebtDelayInfo(d) }))
       .filter((item) => item.delay.isOverdue)
       .sort((a, b) => b.delay.daysDelayed - a.delay.daysDelayed);
-  }, [debts, todayStr, today, payments]);
+  }, [debts, getDebtDelayInfo]);
 
   const totalOverdueBalance = useMemo(() => {
     return overdueDebtsList.reduce((sum, item) => {
@@ -721,7 +726,7 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
       en_comprobacion: enComprobacion,
       conciliados,
     };
-  }, [debts, payments, todayStr, today, getDebtFinancials]);
+  }, [debts, payments, getDebtFinancials, getDebtDelayInfo]);
 
   // --- FILTERED DEBTS ---
   const filteredDebts = useMemo(() => {
@@ -798,9 +803,8 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
     debtMethodFilter,
     debtStatusTab,
     showOverdueOnly,
-    todayStr,
-    today,
     getDebtFinancials,
+    getDebtDelayInfo,
   ]);
 
   const debtsTotalPages = Math.ceil(filteredDebts.length / debtsPageSize) || 1;
@@ -861,11 +865,6 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
       .filter((p) => p.estadoRegistro !== "anulado")
       .reduce((sum, p) => sum + p.monto, 0);
   }, [payments]);
-
-  const pendingDebtsCount = useMemo(() => {
-    return debts.filter((d) => d.estado !== "pagada" && d.estado !== "anulada")
-      .length;
-  }, [debts]);
 
   // Search candidates for creating debt
   const clientCandidates = useMemo(() => {
@@ -1080,9 +1079,9 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
             "Aviso: Este comprobante ya ha sido registrado previamente.",
           );
         }
-        setPayOcrExtracted(res.extracted as any);
+        setPayOcrExtracted(res.extracted as ExtractedData);
       }
-    } catch (err: any) {
+    } catch (err) {
       console.warn("Textract OCR:", err);
       setPayOcrExtracted(null);
       const isAuth =
@@ -1182,7 +1181,7 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
         telefono: "",
         correo: "",
       });
-    } catch (err: any) {
+    } catch (err) {
       setQuickClientError(err.message || "Error al registrar cliente");
     }
   };
@@ -1264,9 +1263,9 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
           }
         }
 
-        setSaleOcrExtracted(res.extracted as any);
+        setSaleOcrExtracted(res.extracted as ExtractedData);
       }
-    } catch (err: any) {
+    } catch (err) {
       console.warn("Textract OCR:", err);
       setSaleOcrExtracted(null);
     } finally {
@@ -1353,7 +1352,7 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
         setDebtToPay(null);
         setPaySuccessMsg("");
       }, 1000);
-    } catch (err: any) {
+    } catch (err) {
       setPayError(err.message || "Error al procesar el pago");
     }
   };
@@ -1516,7 +1515,7 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
       setIsSaleOcrScanning(false);
       setSaleOcrExtracted(null);
       setObservaciones("");
-    } catch (err: any) {
+    } catch (err) {
       setFormError(
         err.message || "Error al registrar la venta en la base de datos",
       );
@@ -2901,7 +2900,9 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                           <Plus className="w-4 h-4 text-sky-600" />
                           <span>
                             Crear y asociar nuevo producto:{" "}
-                            <strong>"{productSearchText.trim()}"</strong>
+                            <strong>
+                              &quot;{productSearchText.trim()}&quot;
+                            </strong>
                           </span>
                         </div>
                       )}
@@ -4743,7 +4744,6 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
 
             <div className="p-6 overflow-y-auto space-y-6 text-xs bg-slate-50/40">
               {(() => {
-                const fin = getDebtFinancials(debtForInvoice.id);
                 const cl = clients.find(
                   (c) => c.id === debtForInvoice.clienteId,
                 );

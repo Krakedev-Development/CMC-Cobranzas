@@ -1,3 +1,5 @@
+import type { UserPermissions } from "../types";
+
 export const API_BASE_URL =
   import.meta.env.VITE_API_URL || "http://localhost:3000";
 
@@ -9,7 +11,7 @@ export interface BackendUser {
   cargo: string;
   rol: "ADMIN" | "SUPERVISOR" | "COBRADOR" | "AUDITOR";
   estado: "ACTIVO" | "INACTIVO";
-  permisos?: any;
+  permisos?: UserPermissions;
   createdAt: string;
   updatedAt: string;
 }
@@ -22,7 +24,7 @@ export interface CreateUserInput {
   cargo: string;
   rol: "ADMIN" | "SUPERVISOR" | "COBRADOR" | "AUDITOR";
   estado?: "ACTIVO" | "INACTIVO";
-  permisos?: any;
+  permisos?: UserPermissions;
 }
 
 export interface BackendClient {
@@ -60,7 +62,12 @@ export interface BackendDebt {
   metodoPago?: string;
   plazoMeses?: number;
   diaCorte?: number;
-  cuotas?: any[];
+  cuotas?: Array<{
+    numero: number;
+    monto: number;
+    fechaVencimiento: string;
+    estado: "pendiente" | "pagada" | "vencida";
+  }>;
   observaciones?: string;
   estado: "PENDIENTE" | "PARCIAL" | "PAGADA" | "ANULADA";
   createdAt: string;
@@ -142,7 +149,7 @@ async function request<T>(
 export const api = {
   // Autenticación
   async login(usernameOrEmail: string, password: string) {
-    const data = await request<{ accessToken: string; user: any }>(
+    const data = await request<{ accessToken: string; user: BackendUser }>(
       "/auth/login",
       {
         method: "POST",

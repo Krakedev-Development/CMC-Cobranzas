@@ -41,7 +41,6 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
   } = useApp();
 
   const [isMobileOpen, setIsMobileOpen] = useState(false);
-  const [hoveredModule, setHoveredModule] = useState<string | null>(null);
   const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Compute live badges
@@ -264,8 +263,6 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                 <div key={item.id} className="relative group">
                   <button
                     onClick={() => handleItemClick(item.id)}
-                    onMouseEnter={() => setHoveredModule(item.id)}
-                    onMouseLeave={() => setHoveredModule(null)}
                     className={`sidebar-nav-item transition-all cursor-pointer ${
                       effectiveExpanded
                         ? "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-left"

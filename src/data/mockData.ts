@@ -2145,9 +2145,7 @@ const ALL_MODULES: ModuleName[] = [
   "auditoria",
 ];
 
-export const createFullPermissionSet = (
-  isAuditReadOnly = true,
-): UserPermissions => {
+export const createFullPermissionSet = (): UserPermissions => {
   const p: Partial<UserPermissions> = {};
   for (const m of ALL_MODULES) {
     if (m === "auditoria") {

@@ -74,14 +74,12 @@ export const VoucherPreviewModal: React.FC<VoucherPreviewModalProps> = ({
   const displayRef =
     datos?.referencia || payment?.referencia || "Abono a Cartera Educativa";
   const rawUrl =
-    voucher?.archivoUrl ||
-    (payment as any)?.comprobanteUrl ||
-    voucher?.archivoDemoUrl;
+    voucher?.archivoUrl || payment?.comprobanteUrl || voucher?.archivoDemoUrl;
 
   const resolvedUrl =
     rawUrl?.startsWith("data:") || rawUrl?.startsWith("blob:")
       ? rawUrl
-      : payment?.id && (payment as any)?.comprobanteUrl
+      : payment?.id && payment?.comprobanteUrl
         ? `${API_BASE_URL}/payments/${payment.id}/comprobante`
         : rawUrl;
 
@@ -103,7 +101,7 @@ export const VoucherPreviewModal: React.FC<VoucherPreviewModalProps> = ({
       rawUrl?.match(/\.(png|jpe?g|webp|gif|bmp|svg)($|\?)/i) ||
       fileUrl?.includes("/comprobante") ||
       voucher?.tipoArchivo?.startsWith("image/") ||
-      Boolean((payment as any)?.comprobanteUrl));
+      Boolean(payment?.comprobanteUrl));
 
   const handlePrint = () => {
     window.print();

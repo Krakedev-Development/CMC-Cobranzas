@@ -88,7 +88,7 @@ export function isMonetaryColumn(header: string): boolean {
 }
 
 function parseNumericValue(
-  val: any,
+  val: unknown,
   header?: string,
 ): { isNumber: boolean; num: number; formatted: string } {
   if (val === null || val === undefined || val === "") {

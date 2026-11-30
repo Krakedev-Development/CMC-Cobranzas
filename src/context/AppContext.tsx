@@ -24,6 +24,8 @@ import {
   ExtractedData,
   AuditAction,
   PaymentMethod,
+  PaymentRegisterStatus,
+  ReconciliationStatus,
 } from "../types";
 import {
   INITIAL_CLIENTS,
@@ -75,21 +77,6 @@ if (typeof window !== "undefined") {
   });
 }
 
-// Administrador inicial del sistema
-const DEFAULT_ADMIN: DemoUser = {
-  id: "admin",
-  username: "admin",
-  nombre: "Administrador Principal",
-  cargo: "Administrador del Sistema",
-  estado: "activo",
-  perfilBase: "Administrador",
-  permisos: createFullPermissionSet(),
-  createdAt: new Date().toISOString(),
-  createdBy: "sistema",
-  updatedAt: new Date().toISOString(),
-  updatedBy: "sistema",
-};
-
 export interface DebtFinancialSummary {
   debt: Debt;
   client?: Client;
@@ -140,8 +127,8 @@ interface AppContextType {
     accion: AuditAction,
     entidadTipo: string,
     entidadId: string,
-    valoresAnteriores?: Record<string, any>,
-    valoresNuevos?: Record<string, any>,
+    valoresAnteriores?: object,
+    valoresNuevos?: object,
     motivo?: string,
     resultado?: "exitoso" | "rechazado" | "fallido",
     origen?: "interfaz" | "importacion" | "simulacion",
@@ -500,9 +487,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
           referencia: pay.referencia || undefined,
           comprobanteId: pay.comprobanteUrl || undefined,
           estadoRegistro:
-            (pay.estadoRegistro?.toLowerCase() as any) || "registrado",
+            (pay.estadoRegistro?.toLowerCase() as PaymentRegisterStatus) ||
+            "registrado",
           estadoConciliacion:
-            (pay.estadoConciliacion?.toLowerCase() as any) || "pendiente",
+            (pay.estadoConciliacion?.toLowerCase() as ReconciliationStatus) ||
+            "pendiente",
           observaciones: pay.observaciones || undefined,
           createdAt: pay.createdAt,
           createdBy: "backend",
@@ -561,7 +550,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
         await syncBackendData();
         return;
       }
-    } catch (err: any) {
+    } catch (err) {
       const cleanUser = usernameOrEmail.trim().toLowerCase();
       const isAdminUser =
         cleanUser === "admin" || cleanUser === "admin@clearminds.com";
@@ -664,8 +653,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
     accion: AuditAction,
     entidadTipo: string,
     entidadId: string,
-    valoresAnteriores?: Record<string, any>,
-    valoresNuevos?: Record<string, any>,
+    valoresAnteriores?: object,
+    valoresNuevos?: object,
     motivo?: string,
     resultado: "exitoso" | "rechazado" | "fallido" = "exitoso",
     origen: "interfaz" | "importacion" | "simulacion" = "interfaz",
@@ -733,7 +722,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
       currentUser.username === "admin" ||
       currentUser.perfilBase === "Administrador" ||
       currentUser.cargo?.toLowerCase().includes("administrador") ||
-      (currentUser as any).rol === "ADMIN";
+      (currentUser as DemoUser & { rol?: string }).rol === "ADMIN";
 
     if (isAdmin) {
       if (
@@ -2526,6 +2515,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
   );
 };
 
+// El hook vive en el mismo modulo que el provider por cohesion del contexto;
+// la regla solo aplica a Fast Refresh en desarrollo, no a la app compilada.
+// eslint-disable-next-line react-refresh/only-export-components
 export const useApp = () => {
   const context = useContext(AppContext);
   if (!context) {

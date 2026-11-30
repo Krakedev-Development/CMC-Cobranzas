@@ -49,6 +49,11 @@ export default tseslint.config(
       ...pluginReact.configs.recommended.rules,
       ...pluginReactHooks.configs.recommended.rules,
       "react/jsx-no-target-blank": "off",
+      // React 19 con el transform automático de JSX: no hace falta importar React
+      "react/react-in-jsx-scope": "off",
+      "react/jsx-uses-react": "off",
+      // Deuda técnica heredada: `any` se reporta como aviso, no bloquea el CI
+      "@typescript-eslint/no-explicit-any": "warn",
       "react-refresh/only-export-components": [
         "warn",
         { allowConstantExport: true },

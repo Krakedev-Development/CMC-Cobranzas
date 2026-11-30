@@ -18,53 +18,11 @@ import {
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { BankMovement, Payment, Client } from "../types";
-
-export const CONFIGURED_ENTITIES = [
-  "Banco Pichincha",
-  "Banco Guayaquil",
-  "Banco del Pacífico",
-  "PayPal",
-  "PayPhone",
-] as const;
-
-export type ConfiguredEntity = (typeof CONFIGURED_ENTITIES)[number];
-
-export const renderBankBadge = (bankName?: string) => {
-  const name = bankName || "Entidad no especificada";
-  const lower = name.toLowerCase();
-
-  let badgeStyles = "bg-slate-50 text-slate-700 border-slate-200";
-  let dotStyles = "bg-slate-400";
-
-  if (lower.includes("pichincha")) {
-    badgeStyles = "bg-amber-50 text-amber-950 border-amber-300/80";
-    dotStyles = "bg-amber-500";
-  } else if (lower.includes("guayaquil")) {
-    badgeStyles = "bg-fuchsia-50 text-fuchsia-950 border-fuchsia-300/80";
-    dotStyles = "bg-fuchsia-600";
-  } else if (lower.includes("pacífico") || lower.includes("pacifico")) {
-    badgeStyles = "bg-blue-50 text-blue-950 border-blue-300/80";
-    dotStyles = "bg-blue-600";
-  } else if (lower.includes("produbanco")) {
-    badgeStyles = "bg-emerald-50 text-emerald-950 border-emerald-300/80";
-    dotStyles = "bg-emerald-600";
-  } else if (lower.includes("payphone")) {
-    badgeStyles = "bg-sky-50 text-sky-950 border-sky-300/80";
-    dotStyles = "bg-sky-500";
-  } else if (lower.includes("paypal")) {
-    badgeStyles = "bg-blue-50 text-blue-950 border-blue-300/80";
-    dotStyles = "bg-blue-600";
-  }
-
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${badgeStyles} shadow-2xs tracking-tight`}
-    >
-      <span className={`w-1.5 h-1.5 rounded-full ${dotStyles} shrink-0`} />
-      <span className="truncate max-w-[140px]">{name}</span>
-    </span>
-  );
-};
+import {
+  CONFIGURED_ENTITIES,
+  type ConfiguredEntity,
+} from "../utils/bank-entities";
+import { renderBankBadge } from "../utils/bank-badge";
 
 interface PreviewMovementItem {
   fecha: string;
@@ -87,7 +45,6 @@ export const BankReconciliationView: React.FC = () => {
     registerPayment,
     runAutoReconciliation,
     reconcileManually,
-    undoReconciliation,
     importBankMovements,
     exportToCSV,
     exportToPDF,
@@ -97,13 +54,6 @@ export const BankReconciliationView: React.FC = () => {
   const canApprove = hasPermission("conciliacion", "aprobar");
   const canModify = hasPermission("conciliacion", "modificar");
   const canExport = hasPermission("conciliacion", "exportar");
-
-  // Active view tab:
-  // 'semaforo' = Vista integral semáforo de conciliación
-  // 'extracto' = Extracto bancario completo
-  const [activeTab, setActiveTab] = useState<"semaforo" | "extracto">(
-    "semaforo",
-  );
 
   // Traffic light filter: 'all' | 'verde' | 'ambar' | 'rojo'
   const [trafficFilter, setTrafficFilter] = useState<
@@ -119,7 +69,7 @@ export const BankReconciliationView: React.FC = () => {
 
   // Pagination for main table
   const [currentPage, setCurrentPage] = useState<number>(1);
-  const [pageSize, setPageSize] = useState<number>(15);
+  const [pageSize] = useState<number>(15);
 
   // Notifications
   const [notificationMsg, setNotificationMsg] = useState<{
@@ -451,7 +401,7 @@ export const BankReconciliationView: React.FC = () => {
         } else {
           setPreviewRows(parsed);
         }
-      } catch (err: any) {
+      } catch (err) {
         setUploadError(
           `Error al procesar el archivo: ${err.message || "Formato no soportado"}`,
         );
@@ -588,7 +538,7 @@ export const BankReconciliationView: React.FC = () => {
       setTimeout(() => setNotificationMsg(null), 8000);
 
       setOrphanMovementToLink(null);
-    } catch (err: any) {
+    } catch (err) {
       setManualLinkError(
         err.message || "Error al procesar la conciliación manual.",
       );

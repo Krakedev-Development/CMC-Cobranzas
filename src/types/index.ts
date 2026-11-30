@@ -247,8 +247,8 @@ export interface AuditLog {
   entidadTipo: string;
   entidadId: string;
   resultado: "exitoso" | "rechazado" | "fallido";
-  valoresAnteriores?: Record<string, any>;
-  valoresNuevos?: Record<string, any>;
+  valoresAnteriores?: object;
+  valoresNuevos?: object;
   motivo?: string;
   aprobadorId?: string;
   reglaEjecutada?: string;

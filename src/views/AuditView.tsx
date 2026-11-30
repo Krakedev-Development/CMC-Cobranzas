@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { useApp } from "../context/AppContext";
-import { AuditLog, AuditAction, ModuleName } from "../types";
+import { AuditLog, AuditAction } from "../types";
 import {
   History,
   Search,

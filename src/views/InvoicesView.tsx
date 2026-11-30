@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from "react";
 import { useApp } from "../context/AppContext";
 import { Invoice } from "../types";
-import { api } from "../services/api";
+import { api, AnalyzeDocumentResponse } from "../services/api";
 import {
   FileText,
   Plus,
@@ -76,7 +76,8 @@ export const InvoicesView: React.FC = () => {
 
   // OCR Textract state
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [ocrAnalysisResult, setOcrAnalysisResult] = useState<any | null>(null);
+  const [ocrAnalysisResult, setOcrAnalysisResult] =
+    useState<AnalyzeDocumentResponse | null>(null);
 
   const handleScanInvoiceFile = async (file: File) => {
     setIsAnalyzing(true);
@@ -100,7 +101,7 @@ export const InvoicesView: React.FC = () => {
       const totalAmt =
         res.extracted.total !== undefined
           ? res.extracted.total
-          : (res.extracted as any).amount;
+          : res.extracted.amount;
       if (totalAmt !== undefined && totalAmt !== null && Number(totalAmt) > 0) {
         setFormMonto(Number(totalAmt).toFixed(2));
       }
@@ -148,7 +149,7 @@ export const InvoicesView: React.FC = () => {
           prev ? `${prev}\n${obsParts.join(" | ")}` : obsParts.join(" | "),
         );
       }
-    } catch (err: any) {
+    } catch (err) {
       const isAuth =
         String(err?.message || "")
           .toLowerCase()
