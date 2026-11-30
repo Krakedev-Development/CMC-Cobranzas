@@ -557,10 +557,25 @@ export async function exportExecutiveExcel(
       worksheet.getColumn(colNum).width = Math.max(minCalculated, 16);
     } else if (hLow.includes("cedula") || hLow.includes("cédula")) {
       worksheet.getColumn(colNum).width = Math.max(minCalculated, 18);
-    } else if (hLow.includes('valor') || hLow.includes('acumulado') || hLow.includes('monto') || hLow.includes('saldo') || hLow.includes('precio') || hLow.includes('pagado')) {
-      worksheet.getColumn(colNum).width = Math.max(maxLen + 5, headerLen + 3, 20);
-    } else if (hLow.includes('plazo') || hLow.includes('cuota')) {
-      worksheet.getColumn(colNum).width = Math.max(maxLen + 5, headerLen + 4, 26);
+    } else if (
+      hLow.includes("valor") ||
+      hLow.includes("acumulado") ||
+      hLow.includes("monto") ||
+      hLow.includes("saldo") ||
+      hLow.includes("precio") ||
+      hLow.includes("pagado")
+    ) {
+      worksheet.getColumn(colNum).width = Math.max(
+        maxLen + 5,
+        headerLen + 3,
+        20,
+      );
+    } else if (hLow.includes("plazo") || hLow.includes("cuota")) {
+      worksheet.getColumn(colNum).width = Math.max(
+        maxLen + 5,
+        headerLen + 4,
+        26,
+      );
     } else {
       worksheet.getColumn(colNum).width = Math.max(minCalculated, 16);
     }
@@ -682,25 +697,28 @@ export async function exportExecutiveExcel(
   // Agregar métricas de totales financieros si existen en el reporte
   headers.forEach((h, idx) => {
     const colNum = idx + 1;
-    const hLow = h.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const hLow = h
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
     const sumVal = columnSums[colNum];
-    if (typeof sumVal === 'number' && !isNaN(sumVal)) {
-      if (hLow.includes('acordado')) {
+    if (typeof sumVal === "number" && !isNaN(sumVal)) {
+      if (hLow.includes("acordado")) {
         summaryKpis.push({
-          label: 'Total Precio Acordado Auditado',
-          val: `$${sumVal.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+          label: "Total Precio Acordado Auditado",
+          val: `$${sumVal.toLocaleString("es-EC", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
           isMoney: true,
         });
-      } else if (hLow.includes('pagado') || hLow.includes('recaudado')) {
+      } else if (hLow.includes("pagado") || hLow.includes("recaudado")) {
         summaryKpis.push({
-          label: 'Total Recaudado / Pagos Válidos',
-          val: `$${sumVal.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+          label: "Total Recaudado / Pagos Válidos",
+          val: `$${sumVal.toLocaleString("es-EC", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
           isMoney: true,
         });
-      } else if (hLow.includes('saldo')) {
+      } else if (hLow.includes("saldo")) {
         summaryKpis.push({
-          label: 'Saldo Total Pendiente por Cobrar',
-          val: `$${sumVal.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+          label: "Saldo Total Pendiente por Cobrar",
+          val: `$${sumVal.toLocaleString("es-EC", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
           isMoney: true,
         });
       }
