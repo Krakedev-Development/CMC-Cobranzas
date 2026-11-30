@@ -76,16 +76,26 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
 
   const canExport = hasPermission("deudas", "exportar");
 
-  const getModalidadCuotas = (d: Debt): string => {
-    if (d.plazoMeses && d.plazoMeses > 1) {
-      const cuotaVal = (d.precioAcordado / d.plazoMeses).toFixed(2);
-      return `${d.plazoMeses} Cuotas de $${cuotaVal} (Día ${d.diaCorte || 15})`;
+  const getModalidadCuotas = (d: Debt, fin: ReturnType<typeof getDebtFinancials>): string => {
+    const totalMeses = d.plazoMeses || (d.cuotas && d.cuotas.length > 1 ? d.cuotas.length : 1);
+    const isLiquidada = (fin?.saldoPendiente || 0) <= 0.001 || d.estado === 'pagada';
+
+    if (totalMeses > 1) {
+      const cuotaVal = d.precioAcordado / totalMeses;
+      const totalAbonado = fin?.validPaymentsTotal || 0;
+      const cuotasPagadas = isLiquidada ? totalMeses : Math.min(totalMeses, Math.floor((totalAbonado + 0.01) / cuotaVal));
+      const cuotasFaltantes = Math.max(0, totalMeses - cuotasPagadas);
+
+      if (isLiquidada) {
+        return `${totalMeses} de ${totalMeses} cuotas pagadas (Liquidada)`;
+      }
+      if (cuotasPagadas === 0) {
+        return `0 de ${totalMeses} cuotas pagadas (Faltan ${totalMeses}) · Corte Día ${d.diaCorte || 15}`;
+      }
+      return `${cuotasPagadas} de ${totalMeses} cuotas pagadas (Faltan ${cuotasFaltantes}) · Corte Día ${d.diaCorte || 15}`;
     }
-    if (d.cuotas && d.cuotas.length > 1) {
-      const cuotaVal = (d.precioAcordado / d.cuotas.length).toFixed(2);
-      return `${d.cuotas.length} Cuotas de $${cuotaVal}`;
-    }
-    return 'Contado';
+
+    return isLiquidada ? 'Contado (Liquidado)' : 'Contado (Pendiente)';
   };
 
   const handleExportDebtsExcel = () => {
@@ -114,7 +124,7 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
         client ? `${client.nombres} ${client.apellidos}` : d.clienteId,
         client?.cedula || "-",
         product?.nombre || d.productoId,
-        getModalidadCuotas(d),
+        getModalidadCuotas(d, fin),
         d.fechaAdquisicion,
         d.fechaCompromisoPago || "-",
         d.diasMora || 0,
@@ -151,7 +161,7 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
         client ? `${client.nombres} ${client.apellidos}` : d.clienteId,
         client?.cedula || "-",
         product?.nombre || d.productoId,
-        getModalidadCuotas(d),
+        getModalidadCuotas(d, fin),
         d.fechaAdquisicion,
         d.fechaCompromisoPago || "-",
         `${d.diasMora || 0} d`,
@@ -2185,15 +2195,41 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                                       </span>
                                     )}
                                   </div>
-                                  {debt.plazoMeses && debt.plazoMeses > 1 ? (
-                                    <span className="text-[10px] text-sky-700 bg-sky-50 px-1.5 py-0.5 rounded font-semibold border border-sky-200 w-fit">
-                                      {debt.plazoMeses} Cuotas (Día {debt.diaCorte || 15})
-                                    </span>
-                                  ) : (
-                                    <span className="text-[10px] text-slate-400">
-                                      Contado
-                                    </span>
-                                  )}
+                                  {(() => {
+                                    const totalMeses = debt.plazoMeses || (debt.cuotas && debt.cuotas.length > 1 ? debt.cuotas.length : 1);
+                                    if (totalMeses > 1) {
+                                      const cuotaVal = debt.precioAcordado / totalMeses;
+                                      const totalAbonado = fin?.validPaymentsTotal || 0;
+                                      const cuotasPagadas = isPaid ? totalMeses : Math.min(totalMeses, Math.floor((totalAbonado + 0.01) / cuotaVal));
+                                      const cuotasFaltantes = Math.max(0, totalMeses - cuotasPagadas);
+
+                                      return (
+                                        <div className="flex flex-col gap-0.5 mt-1">
+                                          <span
+                                            className={`text-[10px] px-1.5 py-0.5 rounded font-bold border w-fit ${
+                                              isPaid
+                                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                                : cuotasPagadas > 0
+                                                  ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                                  : 'bg-sky-50 text-sky-800 border-sky-200'
+                                            }`}
+                                          >
+                                            {cuotasPagadas} de {totalMeses} cuotas pagadas
+                                          </span>
+                                          <span className="text-[9px] text-slate-400 font-medium">
+                                            {isPaid
+                                              ? 'Plan liquidado'
+                                              : `Faltan ${cuotasFaltantes} · Corte: Día ${debt.diaCorte || 15}`}
+                                          </span>
+                                        </div>
+                                      );
+                                    }
+                                    return (
+                                      <span className="text-[10px] text-slate-400 block mt-1">
+                                        {isPaid ? 'Contado (Liquidado)' : 'Contado (Pendiente)'}
+                                      </span>
+                                    );
+                                  })()}
                                 </div>
                               );
                             })()}
