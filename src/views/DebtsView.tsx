@@ -81,6 +81,18 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
 
   const canExport = hasPermission('deudas', 'exportar');
 
+  const getModalidadCuotas = (d: Debt): string => {
+    if (d.plazoMeses && d.plazoMeses > 1) {
+      const cuotaVal = (d.precioAcordado / d.plazoMeses).toFixed(2);
+      return `${d.plazoMeses} Cuotas de $${cuotaVal} (Día ${d.diaCorte || 15})`;
+    }
+    if (d.cuotas && d.cuotas.length > 1) {
+      const cuotaVal = (d.precioAcordado / d.cuotas.length).toFixed(2);
+      return `${d.cuotas.length} Cuotas de $${cuotaVal}`;
+    }
+    return 'Contado';
+  };
+
   const handleExportDebtsExcel = () => {
     if (!canExport) return;
     const headers = [
@@ -88,12 +100,13 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
       'Alumno',
       'Cédula',
       'Programa Educativo',
+      'Plazo / Cuotas',
       'Fecha Adquisición',
       'Fecha Compromiso',
       'Días Mora',
-      'P. Nominal ($)',
-      'P. Acordado ($)',
-      'Pagado ($)',
+      'Precio Nominal ($)',
+      'Precio Acordado ($)',
+      'Total Pagado ($)',
       'Saldo Pendiente ($)',
       'Estado',
     ];
@@ -106,6 +119,7 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
         client ? `${client.nombres} ${client.apellidos}` : d.clienteId,
         client?.cedula || '-',
         product?.nombre || d.productoId,
+        getModalidadCuotas(d),
         d.fechaAdquisicion,
         d.fechaCompromisoPago || '-',
         d.diasMora || 0,
@@ -125,11 +139,12 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
       'Alumno',
       'Cédula',
       'Programa',
+      'Plazo / Cuotas',
       'Fecha Adq.',
       'Compromiso',
       'Mora',
-      'P. Acordado ($)',
-      'Pagado ($)',
+      'Precio Acordado ($)',
+      'Total Pagado ($)',
       'Saldo ($)',
       'Estado',
     ];
@@ -141,6 +156,7 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
         client ? `${client.nombres} ${client.apellidos}` : d.clienteId,
         client?.cedula || '-',
         product?.nombre || d.productoId,
+        getModalidadCuotas(d),
         d.fechaAdquisicion,
         d.fechaCompromisoPago || '-',
         `${d.diasMora || 0} d`,
@@ -1808,9 +1824,9 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                   <tr className="border-b border-slate-200 text-slate-400 font-semibold uppercase tracking-wider text-[11px]">
                     <th className="py-3 px-4">Alumno / Cliente</th>
                     <th className="py-3 px-4">Programa / Producto</th>
-                    <th className="py-3 px-4">Tipo de Pago</th>
-                    <th className="py-3 px-4 text-right">P. Acordado</th>
-                    <th className="py-3 px-4 text-right">Pagos Acumulados</th>
+                    <th className="py-3 px-4">Tipo de Pago / Cuotas</th>
+                    <th className="py-3 px-4 text-right">Precio Acordado</th>
+                    <th className="py-3 px-4 text-right">Total Pagado</th>
                     <th className="py-3 px-4 text-right">Saldo Pendiente</th>
                     <th className="py-3 px-4">Estado</th>
                     <th className="py-3 px-4 text-right">Acciones</th>
@@ -1868,34 +1884,45 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                                 payments.find((p) => p.deudaId === debt.id)?.metodo ||
                                 'transferencia';
                               return (
-                                <div className="flex items-center gap-1.5">
-                                  {dMethod === 'transferencia' && (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-                                      <ArrowLeftRight className="w-3 h-3" />
-                                      Transferencia
+                                <div className="flex flex-col gap-1">
+                                  <div className="flex items-center gap-1.5">
+                                    {dMethod === 'transferencia' && (
+                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                                        <ArrowLeftRight className="w-3 h-3" />
+                                        Transferencia
+                                      </span>
+                                    )}
+                                    {dMethod === 'efectivo' && (
+                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        <Banknote className="w-3 h-3" />
+                                        Efectivo
+                                      </span>
+                                    )}
+                                    {dMethod === 'tarjeta' && (
+                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
+                                        <CreditCard className="w-3 h-3" />
+                                        Tarjeta
+                                      </span>
+                                    )}
+                                    {dMethod === 'deposito' && (
+                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                                        <Landmark className="w-3 h-3" />
+                                        Depósito
+                                      </span>
+                                    )}
+                                    {dMethod !== 'transferencia' && dMethod !== 'efectivo' && dMethod !== 'tarjeta' && dMethod !== 'deposito' && (
+                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 capitalize">
+                                        {dMethod}
+                                      </span>
+                                    )}
+                                  </div>
+                                  {debt.plazoMeses && debt.plazoMeses > 1 ? (
+                                    <span className="text-[10px] text-sky-700 bg-sky-50 px-1.5 py-0.5 rounded font-semibold border border-sky-200 w-fit">
+                                      {debt.plazoMeses} Cuotas (Día {debt.diaCorte || 15})
                                     </span>
-                                  )}
-                                  {dMethod === 'efectivo' && (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                      <Banknote className="w-3 h-3" />
-                                      Efectivo
-                                    </span>
-                                  )}
-                                  {dMethod === 'tarjeta' && (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
-                                      <CreditCard className="w-3 h-3" />
-                                      Tarjeta
-                                    </span>
-                                  )}
-                                  {dMethod === 'deposito' && (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-                                      <Landmark className="w-3 h-3" />
-                                      Depósito
-                                    </span>
-                                  )}
-                                  {dMethod !== 'transferencia' && dMethod !== 'efectivo' && dMethod !== 'tarjeta' && dMethod !== 'deposito' && (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 capitalize">
-                                      {dMethod}
+                                  ) : (
+                                    <span className="text-[10px] text-slate-400">
+                                      Contado
                                     </span>
                                   )}
                                 </div>
