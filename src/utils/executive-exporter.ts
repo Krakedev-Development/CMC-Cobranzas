@@ -166,9 +166,9 @@ export async function exportExecutiveExcel(
   const sheetName = isCobrosReport
     ? "Noviembre 2026"
     : (currentMonth.charAt(0).toUpperCase() + currentMonth.slice(1)).slice(
-        0,
-        31,
-      );
+      0,
+      31,
+    );
   const worksheet = workbook.addWorksheet(sheetName, {
     views: [
       { showGridLines: true, state: "frozen", ySplit: isCobrosReport ? 6 : 5 },
@@ -302,9 +302,9 @@ export async function exportExecutiveExcel(
       vertical: "middle",
       horizontal:
         h.toLowerCase().includes("monto") ||
-        h.toLowerCase().includes("precio") ||
-        h.toLowerCase().includes("valor") ||
-        h.toLowerCase().includes("saldo")
+          h.toLowerCase().includes("precio") ||
+          h.toLowerCase().includes("valor") ||
+          h.toLowerCase().includes("saldo")
           ? "right"
           : "left",
       wrapText: false,
@@ -407,10 +407,10 @@ export async function exportExecutiveExcel(
           vertical: "middle",
           horizontal:
             isTextCol ||
-            textVal.match(/^\d{2}[/-]\d{2}[/-]\d{2,4}/) ||
-            textVal.startsWith("REC-") ||
-            textVal.startsWith("ANU-") ||
-            textVal.startsWith("001-")
+              textVal.match(/^\d{2}[/-]\d{2}[/-]\d{2,4}/) ||
+              textVal.startsWith("REC-") ||
+              textVal.startsWith("ANU-") ||
+              textVal.startsWith("001-")
               ? "center"
               : "left",
         };
