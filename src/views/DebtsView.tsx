@@ -127,6 +127,55 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
     return '-';
   };
 
+  const getFechasCuotasDetalle = (
+    d: Debt,
+    fin: ReturnType<typeof getDebtFinancials>,
+    shortYear = false
+  ): string => {
+    const totalMeses = d.plazoMeses || (d.cuotas && d.cuotas.length > 1 ? d.cuotas.length : 1);
+    if (totalMeses <= 1) {
+      return 'Contado';
+    }
+
+    const totalAbonado = fin?.validPaymentsTotal || 0;
+    const isLiquidada = (fin?.saldoPendiente || 0) <= 0.001 || d.estado === 'pagada';
+    const valorPorCuota = d.precioAcordado / totalMeses;
+    const cuotasPagadas = isLiquidada ? totalMeses : Math.min(totalMeses, Math.floor((totalAbonado + 0.01) / valorPorCuota));
+
+    const formatDate = (fStr?: string) => {
+      if (!fStr) return '-';
+      if (!shortYear) return fStr;
+      const parts = fStr.split('-');
+      if (parts.length === 3) {
+        return `${parts[2]}/${parts[1]}/${parts[0].slice(-2)}`;
+      }
+      return fStr;
+    };
+
+    if (d.cuotas && d.cuotas.length > 0) {
+      return d.cuotas
+        .map((cuota, idx) => {
+          const num = cuota.numero || idx + 1;
+          const fecha = formatDate(cuota.fechaVencimiento);
+          const pagada = num <= cuotasPagadas;
+          return `C${num}: ${fecha}${pagada ? ' (Pagada)' : ''}`;
+        })
+        .join(' | ');
+    }
+
+    const baseDate = d.fechaAdquisicion ? new Date(d.fechaAdquisicion) : new Date();
+    const diaCorte = Math.min(30, Math.max(1, d.diaCorte || 15));
+    const items: string[] = [];
+    for (let i = 1; i <= totalMeses; i++) {
+      const dueDate = new Date(baseDate.getFullYear(), baseDate.getMonth() + i, diaCorte);
+      const fechaStr = dueDate.toISOString().slice(0, 10);
+      const pagada = i <= cuotasPagadas;
+      items.push(`C${i}: ${formatDate(fechaStr)}${pagada ? ' (Pagada)' : ''}`);
+    }
+    return items.join(' | ');
+  };
+
+
 
   const handleExportDebtsExcel = () => {
     if (!canExport) return;
@@ -136,6 +185,7 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
       'Cédula',
       'Programa Educativo',
       'Plazo / Cuotas',
+      'Fechas de Cuotas',
       'Fecha Adquisición',
       'Fecha Compromiso',
       'Días Mora',
@@ -155,6 +205,7 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
         client?.cedula || "-",
         product?.nombre || d.productoId,
         getModalidadCuotas(d, fin),
+        getFechasCuotasDetalle(d, fin),
         d.fechaAdquisicion,
         getFechaCompromisoEfectiva(d, fin),
         d.diasMora || 0,
@@ -175,6 +226,7 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
       'Cédula',
       'Programa',
       'Plazo / Cuotas',
+      'Fechas de Cuotas',
       'Fecha Adq.',
       'Compromiso',
       'Mora',
@@ -192,6 +244,7 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
         client?.cedula || "-",
         product?.nombre || d.productoId,
         getModalidadCuotas(d, fin),
+        getFechasCuotasDetalle(d, fin),
         d.fechaAdquisicion,
         getFechaCompromisoEfectiva(d, fin),
         `${d.diasMora || 0} d`,
@@ -2264,10 +2317,8 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                                           >
                                             {cuotasPagadas} de {totalMeses} cuotas pagadas
                                           </span>
-                                          <span className="text-[9px] text-slate-400 font-medium">
-                                            {isPaid
-                                              ? 'Plan liquidado'
-                                              : `Faltan ${cuotasFaltantes} · Corte: Día ${debt.diaCorte || 15}`}
+                                          <span className="text-[9px] text-slate-500 font-mono font-medium">
+                                            {getFechasCuotasDetalle(debt, fin, true)}
                                           </span>
                                         </div>
                                       );
