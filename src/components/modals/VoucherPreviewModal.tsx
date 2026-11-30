@@ -1,7 +1,19 @@
-import React, { useState } from 'react';
-import { X, FileText, CheckCircle2, Download, Printer, ExternalLink, ShieldCheck, Image as ImageIcon, RotateCw, ZoomIn, ZoomOut } from 'lucide-react';
-import { Voucher, Payment, Client } from '../../types';
-import { API_BASE_URL } from '../../services/api';
+import React, { useState } from "react";
+import {
+  X,
+  FileText,
+  CheckCircle2,
+  Download,
+  Printer,
+  ExternalLink,
+  ShieldCheck,
+  Image as ImageIcon,
+  RotateCw,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
+import { Voucher, Payment, Client } from "../../types";
+import { API_BASE_URL } from "../../services/api";
 
 interface VoucherPreviewModalProps {
   isOpen: boolean;
@@ -45,44 +57,51 @@ export const VoucherPreviewModal: React.FC<VoucherPreviewModalProps> = ({
     voucher?.nombreArchivo ||
     (payment?.numeroTransaccion
       ? `Comprobante_${payment.numeroTransaccion}.png`
-      : 'Recibo_Oficial_Pago.pdf');
+      : "Recibo_Oficial_Pago.pdf");
   const isAttachedFile = !!voucher?.nombreArchivo;
   const clientName = client
     ? `${client.nombres} ${client.apellidos}`
-    : datos?.ordenante || 'Alumno Registrado';
+    : datos?.ordenante || "Alumno Registrado";
   const displayAmount = (datos?.monto || payment?.monto || 0).toFixed(2);
-  const displayBank = datos?.banco || payment?.bancoOrigen || 'Caja / Banco Institucional';
-  const displayTx = datos?.numeroTransaccion || payment?.numeroTransaccion || 'S/N';
-  const displayDate = datos?.fecha || payment?.fechaPago?.slice(0, 10) || new Date().toISOString().slice(0, 10);
-  const displayRef = datos?.referencia || payment?.referencia || 'Abono a Cartera Educativa';
-  const rawUrl = voucher?.archivoUrl || (payment as any)?.comprobanteUrl || voucher?.archivoDemoUrl;
+  const displayBank =
+    datos?.banco || payment?.bancoOrigen || "Caja / Banco Institucional";
+  const displayTx =
+    datos?.numeroTransaccion || payment?.numeroTransaccion || "S/N";
+  const displayDate =
+    datos?.fecha ||
+    payment?.fechaPago?.slice(0, 10) ||
+    new Date().toISOString().slice(0, 10);
+  const displayRef =
+    datos?.referencia || payment?.referencia || "Abono a Cartera Educativa";
+  const rawUrl =
+    voucher?.archivoUrl || payment?.comprobanteUrl || voucher?.archivoDemoUrl;
 
   const resolvedUrl =
-    (rawUrl?.startsWith('data:') || rawUrl?.startsWith('blob:'))
+    rawUrl?.startsWith("data:") || rawUrl?.startsWith("blob:")
       ? rawUrl
-      : (payment?.id && (payment as any)?.comprobanteUrl)
-      ? `${API_BASE_URL}/payments/${payment.id}/comprobante`
-      : rawUrl;
+      : payment?.id && payment?.comprobanteUrl
+        ? `${API_BASE_URL}/payments/${payment.id}/comprobante`
+        : rawUrl;
 
   const fileUrl = resolvedUrl;
 
   const isPdf =
     Boolean(rawUrl) &&
-    !rawUrl?.startsWith('demo://') &&
-    (rawUrl?.startsWith('data:application/pdf') ||
+    !rawUrl?.startsWith("demo://") &&
+    (rawUrl?.startsWith("data:application/pdf") ||
       rawUrl?.match(/\.pdf($|\?)/i) ||
-      voucher?.tipoArchivo === 'application/pdf');
+      voucher?.tipoArchivo === "application/pdf");
 
   const isImage =
     !isPdf &&
     Boolean(fileUrl) &&
-    !fileUrl?.startsWith('demo://') &&
-    (fileUrl?.startsWith('data:image/') ||
-      fileUrl?.startsWith('blob:') ||
+    !fileUrl?.startsWith("demo://") &&
+    (fileUrl?.startsWith("data:image/") ||
+      fileUrl?.startsWith("blob:") ||
       rawUrl?.match(/\.(png|jpe?g|webp|gif|bmp|svg)($|\?)/i) ||
-      fileUrl?.includes('/comprobante') ||
-      voucher?.tipoArchivo?.startsWith('image/') ||
-      Boolean((payment as any)?.comprobanteUrl));
+      fileUrl?.includes("/comprobante") ||
+      voucher?.tipoArchivo?.startsWith("image/") ||
+      Boolean(payment?.comprobanteUrl));
 
   const handlePrint = () => {
     window.print();
@@ -95,13 +114,21 @@ export const VoucherPreviewModal: React.FC<VoucherPreviewModalProps> = ({
         <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shadow-2xs">
-              {isImage ? <ImageIcon className="w-5 h-5" /> : <FileText className="w-5 h-5" />}
+              {isImage ? (
+                <ImageIcon className="w-5 h-5" />
+              ) : (
+                <FileText className="w-5 h-5" />
+              )}
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-sm font-bold text-slate-900">{fileName}</h2>
                 <span className="text-[10px] font-semibold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-md border border-emerald-200">
-                  {isImage ? 'Comprobante Adjunto (Imagen)' : isAttachedFile ? 'Archivo Respaldado' : 'Recibo Oficial Digital'}
+                  {isImage
+                    ? "Comprobante Adjunto (Imagen)"
+                    : isAttachedFile
+                      ? "Archivo Respaldado"
+                      : "Recibo Oficial Digital"}
                 </span>
               </div>
               <p className="text-[11px] text-slate-500">
@@ -167,7 +194,7 @@ export const VoucherPreviewModal: React.FC<VoucherPreviewModalProps> = ({
                     alt="Comprobante Bancario de Transferencia"
                     style={{
                       transform: `rotate(${rotation}deg) scale(${zoom})`,
-                      transition: 'transform 0.25s ease',
+                      transition: "transform 0.25s ease",
                     }}
                     className="max-h-[330px] w-auto max-w-full object-contain rounded-lg"
                   />
@@ -195,8 +222,12 @@ export const VoucherPreviewModal: React.FC<VoucherPreviewModalProps> = ({
             ) : isPdf ? (
               <div className="w-full flex flex-col items-center justify-center p-6 space-y-3 text-center">
                 <FileText className="w-12 h-12 text-rose-500" />
-                <div className="font-bold text-slate-900 text-xs">{fileName}</div>
-                <p className="text-[11px] text-slate-500">Documento PDF del comprobante bancario</p>
+                <div className="font-bold text-slate-900 text-xs">
+                  {fileName}
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  Documento PDF del comprobante bancario
+                </p>
                 <a
                   href={fileUrl}
                   target="_blank"
@@ -213,7 +244,9 @@ export const VoucherPreviewModal: React.FC<VoucherPreviewModalProps> = ({
                   <div className="text-sm font-bold tracking-wider text-slate-900 uppercase">
                     {displayBank}
                   </div>
-                  <div className="text-[10px] text-slate-500 mt-0.5">COMPROBANTE DE PAGO</div>
+                  <div className="text-[10px] text-slate-500 mt-0.5">
+                    COMPROBANTE DE PAGO
+                  </div>
                   <div className="text-[9px] text-sky-600 font-bold mt-0.5 tracking-wider">
                     CLEARMINDS CONSULTORES - CMC COBRANZAS
                   </div>
@@ -222,7 +255,9 @@ export const VoucherPreviewModal: React.FC<VoucherPreviewModalProps> = ({
                 <div className="space-y-1.5 text-[11px]">
                   <div className="flex justify-between">
                     <span className="text-slate-500">No. Transacción:</span>
-                    <span className="font-bold text-slate-900 font-mono">{displayTx}</span>
+                    <span className="font-bold text-slate-900 font-mono">
+                      {displayTx}
+                    </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-500">Fecha / Hora:</span>
@@ -230,7 +265,9 @@ export const VoucherPreviewModal: React.FC<VoucherPreviewModalProps> = ({
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-500">Alumno:</span>
-                    <span className="font-semibold text-right truncate max-w-[150px]">{clientName}</span>
+                    <span className="font-semibold text-right truncate max-w-[150px]">
+                      {clientName}
+                    </span>
                   </div>
                   {client?.cedula && (
                     <div className="flex justify-between">
@@ -240,16 +277,22 @@ export const VoucherPreviewModal: React.FC<VoucherPreviewModalProps> = ({
                   )}
                   <div className="flex justify-between">
                     <span className="text-slate-500">Referencia:</span>
-                    <span className="text-right truncate max-w-[150px]">{displayRef}</span>
+                    <span className="text-right truncate max-w-[150px]">
+                      {displayRef}
+                    </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-500">Forma de Pago:</span>
-                    <span className="capitalize">{payment?.metodo || 'Transferencia'}</span>
+                    <span className="capitalize">
+                      {payment?.metodo || "Transferencia"}
+                    </span>
                   </div>
                 </div>
 
                 <div className="border-t border-dashed border-slate-300 pt-3 flex justify-between items-baseline">
-                  <span className="text-xs font-bold text-slate-700">VALOR TOTAL:</span>
+                  <span className="text-xs font-bold text-slate-700">
+                    VALOR TOTAL:
+                  </span>
                   <span className="text-base font-extrabold text-emerald-700 font-sans">
                     ${displayAmount} USD
                   </span>
@@ -263,7 +306,7 @@ export const VoucherPreviewModal: React.FC<VoucherPreviewModalProps> = ({
             )}
 
             <span className="text-[10px] text-slate-400 mt-3 font-mono">
-              ID Registro: {payment?.id || voucher?.id || 'N/A'}
+              ID Registro: {payment?.id || voucher?.id || "N/A"}
             </span>
           </div>
 
@@ -280,30 +323,41 @@ export const VoucherPreviewModal: React.FC<VoucherPreviewModalProps> = ({
                 </span>
               </div>
               <p className="text-xs text-slate-500">
-                Información registrada en el libro mayor y vinculada a la cuenta por cobrar del alumno.
+                Información registrada en el libro mayor y vinculada a la cuenta
+                por cobrar del alumno.
               </p>
             </div>
 
             <div className="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2.5 text-xs">
               <div className="flex justify-between border-b border-slate-200 pb-2">
                 <span className="text-slate-500">Entidad / Canal:</span>
-                <span className="font-semibold text-slate-900">{displayBank}</span>
+                <span className="font-semibold text-slate-900">
+                  {displayBank}
+                </span>
               </div>
               <div className="flex justify-between border-b border-slate-200 pb-2">
                 <span className="text-slate-500">N° Transacción:</span>
-                <span className="font-mono font-bold text-slate-900">{displayTx}</span>
+                <span className="font-mono font-bold text-slate-900">
+                  {displayTx}
+                </span>
               </div>
               <div className="flex justify-between border-b border-slate-200 pb-2">
                 <span className="text-slate-500">Monto Acreditado:</span>
-                <span className="font-bold text-emerald-700">${displayAmount} USD</span>
+                <span className="font-bold text-emerald-700">
+                  ${displayAmount} USD
+                </span>
               </div>
               <div className="flex justify-between border-b border-slate-200 pb-2">
                 <span className="text-slate-500">Fecha Efectiva:</span>
-                <span className="font-semibold text-slate-900">{displayDate}</span>
+                <span className="font-semibold text-slate-900">
+                  {displayDate}
+                </span>
               </div>
               <div className="flex justify-between border-b border-slate-200 pb-2">
                 <span className="text-slate-500">Beneficiario:</span>
-                <span className="font-semibold text-slate-900">ClearMinds Consultores CMC</span>
+                <span className="font-semibold text-slate-900">
+                  ClearMinds Consultores CMC
+                </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">Referencia:</span>
@@ -313,18 +367,20 @@ export const VoucherPreviewModal: React.FC<VoucherPreviewModalProps> = ({
 
             {payment && (
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs space-y-1">
-                <div className="font-semibold text-slate-900">Estado de Conciliación:</div>
+                <div className="font-semibold text-slate-900">
+                  Estado de Conciliación:
+                </div>
                 <div className="text-[11px] text-slate-700">
-                  {payment.estadoConciliacion === 'conciliado_auto' &&
-                    'Conciliado automáticamente con extracto bancario.'}
-                  {payment.estadoConciliacion === 'conciliado_manual' &&
-                    'Conciliado manualmente por el operador de tesorería.'}
-                  {payment.estadoConciliacion === 'pendiente' &&
-                    'Pendiente de contrastar con el próximo extracto bancario.'}
-                  {payment.estadoConciliacion === 'con_diferencias' &&
-                    'Presenta diferencia de valor con el extracto bancario.'}
-                  {payment.estadoConciliacion === 'no_encontrado' &&
-                    'No localizado en el extracto del día; requiere verificación.'}
+                  {payment.estadoConciliacion === "conciliado_auto" &&
+                    "Conciliado automáticamente con extracto bancario."}
+                  {payment.estadoConciliacion === "conciliado_manual" &&
+                    "Conciliado manualmente por el operador de tesorería."}
+                  {payment.estadoConciliacion === "pendiente" &&
+                    "Pendiente de contrastar con el próximo extracto bancario."}
+                  {payment.estadoConciliacion === "con_diferencias" &&
+                    "Presenta diferencia de valor con el extracto bancario."}
+                  {payment.estadoConciliacion === "no_encontrado" &&
+                    "No localizado en el extracto del día; requiere verificación."}
                 </div>
               </div>
             )}

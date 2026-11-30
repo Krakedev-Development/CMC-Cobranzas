@@ -1,12 +1,22 @@
-import React from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import React from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 const MONTH_NAMES = [
-  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+  "Enero",
+  "Febrero",
+  "Marzo",
+  "Abril",
+  "Mayo",
+  "Junio",
+  "Julio",
+  "Agosto",
+  "Septiembre",
+  "Octubre",
+  "Noviembre",
+  "Diciembre",
 ];
 
-const WEEK_DAYS = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'];
+const WEEK_DAYS = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"];
 
 interface DatePickerPopoverProps {
   viewYear: number;
@@ -40,7 +50,7 @@ export const DatePickerPopover: React.FC<DatePickerPopoverProps> = ({
   return (
     <div
       className={`absolute z-[60] w-60 bg-white border border-slate-200 rounded-xl shadow-xl p-3 select-none right-0 sm:left-0 sm:right-auto animate-in fade-in duration-150 ${
-        openUpwards ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
+        openUpwards ? "bottom-full mb-1.5" : "top-full mt-1.5"
       }`}
     >
       <div className="flex items-center justify-between mb-2">
@@ -67,7 +77,10 @@ export const DatePickerPopover: React.FC<DatePickerPopoverProps> = ({
 
       <div className="grid grid-cols-7 gap-0.5 mb-1.5">
         {WEEK_DAYS.map((day) => (
-          <span key={day} className="text-slate-400 text-[10px] font-semibold text-center py-0.5">
+          <span
+            key={day}
+            className="text-slate-400 text-[10px] font-semibold text-center py-0.5"
+          >
             {day}
           </span>
         ))}
@@ -79,21 +92,23 @@ export const DatePickerPopover: React.FC<DatePickerPopoverProps> = ({
         ))}
         {Array.from({ length: daysInMonth }).map((_, idx) => {
           const dayNum = idx + 1;
-          const monthStr = String(viewMonth + 1).padStart(2, '0');
-          const dayStr = String(dayNum).padStart(2, '0');
+          const monthStr = String(viewMonth + 1).padStart(2, "0");
+          const dayStr = String(dayNum).padStart(2, "0");
           const dateStr = `${viewYear}-${monthStr}-${dayStr}`;
 
           const isSelected = selectedDate === dateStr;
           const isToday = todayStr === dateStr;
-          const isDisabled = Boolean((minDate && dateStr < minDate) || (maxDate && dateStr > maxDate));
+          const isDisabled = Boolean(
+            (minDate && dateStr < minDate) || (maxDate && dateStr > maxDate),
+          );
 
           const dayStyle = isSelected
-            ? 'bg-sky-500 text-white font-bold shadow-xs'
+            ? "bg-sky-500 text-white font-bold shadow-xs"
             : isDisabled
-            ? 'text-slate-300 cursor-not-allowed'
-            : isToday
-            ? 'border border-sky-300 text-slate-900 font-bold hover:bg-sky-50'
-            : 'text-slate-700 hover:bg-slate-100 font-medium';
+              ? "text-slate-300 cursor-not-allowed"
+              : isToday
+                ? "border border-sky-300 text-slate-900 font-bold hover:bg-sky-50"
+                : "text-slate-700 hover:bg-slate-100 font-medium";
 
           return (
             <button

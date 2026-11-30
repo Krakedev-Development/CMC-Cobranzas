@@ -1,6 +1,6 @@
-import React, { useState, useMemo } from 'react';
-import { useApp } from '../context/AppContext';
-import { Client, Debt, Payment, Invoice, AuditLog } from '../types';
+import React, { useState, useMemo } from "react";
+import { useApp } from "../context/AppContext";
+import { Client, Payment } from "../types";
 import {
   Users,
   Search,
@@ -11,32 +11,30 @@ import {
   Eye,
   Edit2,
   FileText,
-  DollarSign,
   Receipt,
   CreditCard,
-  Clock,
   X,
   CheckCircle2,
   AlertTriangle,
-  ArrowRight,
   History,
-  Calendar,
   Phone,
   Mail,
   FileSpreadsheet,
   Printer,
   MessageCircle,
-} from 'lucide-react';
+} from "lucide-react";
 
-import { CustomSelect } from '../components/common/CustomSelect';
-import { Pagination } from '../components/common/Pagination';
-import { renderBankBadge } from './BankReconciliationView';
-import { validateEcuadorianCedula, validateEcuadorianPhone } from '../utils/ecuadorian-id.validator';
+import { Pagination } from "../components/common/Pagination";
+import { renderBankBadge } from "../utils/bank-badge";
+import {
+  validateEcuadorianCedula,
+  validateEcuadorianPhone,
+} from "../utils/ecuadorian-id.validator";
 
 const getInitials = (nombres: string, apellidos: string) => {
-  const n = (nombres || '').trim().split(/\s+/)[0] || '';
-  const a = (apellidos || '').trim().split(/\s+/)[0] || '';
-  return `${n[0] || ''}${a[0] || ''}`.toUpperCase() || 'AL';
+  const n = (nombres || "").trim().split(/\s+/)[0] || "";
+  const a = (apellidos || "").trim().split(/\s+/)[0] || "";
+  return `${n[0] || ""}${a[0] || ""}`.toUpperCase() || "AL";
 };
 
 interface ClientsViewProps {
@@ -62,55 +60,61 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     exportToPDF,
   } = useApp();
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'activo' | 'inactivo'>('all');
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "activo" | "inactivo"
+  >("all");
 
   // Modals & Drawers state
-  const [selectedClientDetailId, setSelectedClientDetailId] = useState<string | null>(null);
+  const [selectedClientDetailId, setSelectedClientDetailId] = useState<
+    string | null
+  >(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
 
   // New Client Form state
   const [formData, setFormData] = useState({
-    cedula: '',
-    nombres: '',
-    apellidos: '',
-    telefono: '',
-    correo: '',
-    notas: '',
+    cedula: "",
+    nombres: "",
+    apellidos: "",
+    telefono: "",
+    correo: "",
+    notas: "",
   });
-  const [formError, setFormError] = useState('');
+  const [formError, setFormError] = useState("");
 
   // Bulk Import state
   const [importSampleLoaded, setImportSampleLoaded] = useState(false);
-  const [previewData, setPreviewData] = useState<Array<{
-    cedula: string;
-    nombres: string;
-    apellidos: string;
-    telefono: string;
-    correo: string;
-    notas?: string;
-    isDuplicate: boolean;
-  }>>([]);
+  const [previewData, setPreviewData] = useState<
+    Array<{
+      cedula: string;
+      nombres: string;
+      apellidos: string;
+      telefono: string;
+      correo: string;
+      notas?: string;
+      isDuplicate: boolean;
+    }>
+  >([]);
 
-  const canCreate = hasPermission('clientes', 'crear');
-  const canModify = hasPermission('clientes', 'modificar');
-  const canExport = hasPermission('clientes', 'exportar');
+  const canCreate = hasPermission("clientes", "crear");
+  const canModify = hasPermission("clientes", "modificar");
+  const canExport = hasPermission("clientes", "exportar");
 
   // Export handlers
   const handleExportExcel = () => {
     if (!canExport) return;
     const headers = [
-      'Cédula / Identificación',
-      'Nombres',
-      'Apellidos',
-      'Teléfono',
-      'Correo Electrónico',
-      'Estado',
-      'Total Acordado ($)',
-      'Total Pagado ($)',
-      'Saldo Pendiente ($)',
+      "Cédula / Identificación",
+      "Nombres",
+      "Apellidos",
+      "Teléfono",
+      "Correo Electrónico",
+      "Estado",
+      "Total Acordado ($)",
+      "Total Pagado ($)",
+      "Saldo Pendiente ($)",
     ];
     const rows = filteredClients.map((c) => {
       const fin = getClientFinancials(c.id);
@@ -118,34 +122,38 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
         c.cedula,
         c.nombres,
         c.apellidos,
-        c.telefono || 'N/A',
-        c.correo || 'N/A',
+        c.telefono || "N/A",
+        c.correo || "N/A",
         c.estado.toUpperCase(),
         (fin?.totalPrecioAcordado ?? 0).toFixed(2),
         (fin?.totalPagado ?? 0).toFixed(2),
         (fin?.saldoPendienteTotal ?? 0).toFixed(2),
       ];
     });
-    exportToCSV(`Directorio_Clientes_Alumnos_${new Date().toISOString().slice(0, 10)}`, headers, rows);
+    exportToCSV(
+      `Directorio_Clientes_Alumnos_${new Date().toISOString().slice(0, 10)}`,
+      headers,
+      rows,
+    );
   };
 
   const handleExportPDF = () => {
     if (!canExport) return;
     const headers = [
-      'Cédula',
-      'Cliente / Alumno',
-      'Teléfono',
-      'Estado',
-      'Total Acordado ($)',
-      'Total Pagado ($)',
-      'Saldo ($)',
+      "Cédula",
+      "Cliente / Alumno",
+      "Teléfono",
+      "Estado",
+      "Total Acordado ($)",
+      "Total Pagado ($)",
+      "Saldo ($)",
     ];
     const rows = filteredClients.map((c) => {
       const fin = getClientFinancials(c.id);
       return [
         c.cedula,
         `${c.nombres} ${c.apellidos}`,
-        c.telefono || 'N/A',
+        c.telefono || "N/A",
         c.estado.toUpperCase(),
         `$${(fin?.totalPrecioAcordado ?? 0).toFixed(2)}`,
         `$${(fin?.totalPagado ?? 0).toFixed(2)}`,
@@ -153,10 +161,10 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
       ];
     });
     exportToPDF(
-      'Directorio Oficial de Clientes y Alumnos',
+      "Directorio Oficial de Clientes y Alumnos",
       headers,
       rows,
-      'Listado general de alumnos registrados con saldos financieros actualizados'
+      "Listado general de alumnos registrados con saldos financieros actualizados",
     );
   };
 
@@ -172,7 +180,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
         c.nombres.toLowerCase().includes(searchQuery.toLowerCase()) ||
         c.apellidos.toLowerCase().includes(searchQuery.toLowerCase()) ||
         c.telefono.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchStatus = statusFilter === 'all' || c.estado === statusFilter;
+      const matchStatus = statusFilter === "all" || c.estado === statusFilter;
       return matchSearch && matchStatus;
     });
   }, [clients, searchQuery, statusFilter]);
@@ -183,7 +191,6 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     return filteredClients.slice(startIndex, startIndex + pageSize);
   }, [filteredClients, currentPage, pageSize]);
 
-
   // Selected client details
   const selectedFinancials = selectedClientDetailId
     ? getClientFinancials(selectedClientDetailId)
@@ -192,35 +199,44 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
   // Selected client audit events
   const clientAuditEvents = useMemo(() => {
     if (!selectedClientDetailId) return [];
-    return auditLogs.filter(
-      (log) =>
+    return auditLogs.filter((log) => {
+      const cambios = (log.valoresNuevos ?? {}) as {
+        clienteId?: string;
+        cliente?: string;
+      };
+      return (
         log.entidadId === selectedClientDetailId ||
-        log.valoresNuevos?.clienteId === selectedClientDetailId ||
-        log.valoresNuevos?.cliente?.includes(selectedFinancials?.client.apellidos || '')
-    );
+        cambios.clienteId === selectedClientDetailId ||
+        cambios.cliente?.includes(selectedFinancials?.client.apellidos || "")
+      );
+    });
   }, [selectedClientDetailId, auditLogs, selectedFinancials]);
 
   // Form submit con validaciones estrictas
   const handleSaveClient = async (e: React.FormEvent) => {
     e.preventDefault();
-    setFormError('');
+    setFormError("");
 
     const cleanCedula = formData.cedula.trim();
     const cedulaVal = validateEcuadorianCedula(cleanCedula);
     if (!cedulaVal.isValid) {
-      setFormError(cedulaVal.error || 'La cédula ingresada no es válida.');
+      setFormError(cedulaVal.error || "La cédula ingresada no es válida.");
       return;
     }
 
     const cleanNombres = formData.nombres.trim();
     if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]{2,}$/.test(cleanNombres)) {
-      setFormError('Los nombres solo deben contener letras (mínimo 2 caracteres).');
+      setFormError(
+        "Los nombres solo deben contener letras (mínimo 2 caracteres).",
+      );
       return;
     }
 
     const cleanApellidos = formData.apellidos.trim();
     if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]{2,}$/.test(cleanApellidos)) {
-      setFormError('Los apellidos solo deben contener letras (mínimo 2 caracteres).');
+      setFormError(
+        "Los apellidos solo deben contener letras (mínimo 2 caracteres).",
+      );
       return;
     }
 
@@ -228,14 +244,16 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     if (cleanTelefono) {
       const phoneVal = validateEcuadorianPhone(cleanTelefono);
       if (!phoneVal.isValid) {
-        setFormError(phoneVal.error || 'Número de teléfono inválido.');
+        setFormError(phoneVal.error || "Número de teléfono inválido.");
         return;
       }
     }
 
     const cleanCorreo = formData.correo.trim();
     if (cleanCorreo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanCorreo)) {
-      setFormError('Ingrese un formato de correo electrónico válido (ej: usuario@correo.com).');
+      setFormError(
+        "Ingrese un formato de correo electrónico válido (ej: usuario@correo.com).",
+      );
       return;
     }
 
@@ -243,10 +261,10 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     const isDup = clients.some(
       (c) =>
         c.cedula.trim().toLowerCase() === cleanCedula.toLowerCase() &&
-        (!editingClient || c.id !== editingClient.id)
+        (!editingClient || c.id !== editingClient.id),
     );
     if (isDup) {
-      setFormError('Ya existe un cliente registrado con esa cédula.');
+      setFormError("Ya existe un cliente registrado con esa cédula.");
       return;
     }
 
@@ -268,15 +286,22 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
           apellidos: cleanApellidos,
           telefono: formData.telefono.trim(),
           correo: cleanCorreo,
-          estado: 'activo',
+          estado: "activo",
           notas: formData.notas.trim(),
         });
         setIsCreateModalOpen(false);
       }
 
-      setFormData({ cedula: '', nombres: '', apellidos: '', telefono: '', correo: '', notas: '' });
-    } catch (err: any) {
-      setFormError(err.message || 'Error al guardar el cliente');
+      setFormData({
+        cedula: "",
+        nombres: "",
+        apellidos: "",
+        telefono: "",
+        correo: "",
+        notas: "",
+      });
+    } catch (err) {
+      setFormError(err.message || "Error al guardar el cliente");
     }
   };
 
@@ -288,9 +313,9 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
       apellidos: c.apellidos,
       telefono: c.telefono,
       correo: c.correo,
-      notas: c.notas || '',
+      notas: c.notas || "",
     });
-    setFormError('');
+    setFormError("");
   };
 
   // Real CSV file importer
@@ -306,8 +331,14 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
       const lines = content.split(/\r?\n/).filter((l) => l.trim().length > 0);
       if (lines.length === 0) return;
 
-      const existingCedulas = new Set(clients.map((c) => c.cedula.toLowerCase().trim()));
-      const startIndex = lines[0].toLowerCase().includes('cedula') || lines[0].toLowerCase().includes('cédula') ? 1 : 0;
+      const existingCedulas = new Set(
+        clients.map((c) => c.cedula.toLowerCase().trim()),
+      );
+      const startIndex =
+        lines[0].toLowerCase().includes("cedula") ||
+        lines[0].toLowerCase().includes("cédula")
+          ? 1
+          : 0;
       const parsed: Array<{
         cedula: string;
         nombres: string;
@@ -324,11 +355,11 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
           const ced = parts[0];
           parsed.push({
             cedula: ced,
-            nombres: parts[1] || '',
-            apellidos: parts[2] || '',
-            telefono: parts[3] || '',
-            correo: parts[4] || '',
-            notas: parts[5] || 'Importado vía archivo',
+            nombres: parts[1] || "",
+            apellidos: parts[2] || "",
+            telefono: parts[3] || "",
+            correo: parts[4] || "",
+            notas: parts[5] || "Importado vía archivo",
             isDuplicate: existingCedulas.has(ced.toLowerCase()),
           });
         }
@@ -352,9 +383,9 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
           apellidos: v.apellidos,
           telefono: v.telefono,
           correo: v.correo,
-          estado: 'activo',
+          estado: "activo",
           notas: v.notas,
-        }))
+        })),
       );
     }
     setIsImportModalOpen(false);
@@ -379,7 +410,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
           {searchQuery && (
             <button
               type="button"
-              onClick={() => setSearchQuery('')}
+              onClick={() => setSearchQuery("")}
               className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 rounded-md hover:bg-slate-200/50 transition-colors"
               title="Limpiar búsqueda"
             >
@@ -392,31 +423,31 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl text-xs font-medium">
             <button
-              onClick={() => setStatusFilter('all')}
+              onClick={() => setStatusFilter("all")}
               className={`px-3 py-1.5 rounded-lg transition-colors ${
-                statusFilter === 'all'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                statusFilter === "all"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
               Todos ({clients.length})
             </button>
             <button
-              onClick={() => setStatusFilter('activo')}
+              onClick={() => setStatusFilter("activo")}
               className={`px-3 py-1.5 rounded-lg transition-colors ${
-                statusFilter === 'activo'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                statusFilter === "activo"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
               Activos
             </button>
             <button
-              onClick={() => setStatusFilter('inactivo')}
+              onClick={() => setStatusFilter("inactivo")}
               className={`px-3 py-1.5 rounded-lg transition-colors ${
-                statusFilter === 'inactivo'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                statusFilter === "inactivo"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
               Inactivos
@@ -461,8 +492,15 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
               <button
                 onClick={() => {
                   setEditingClient(null);
-                  setFormData({ cedula: '', nombres: '', apellidos: '', telefono: '', correo: '', notas: '' });
-                  setFormError('');
+                  setFormData({
+                    cedula: "",
+                    nombres: "",
+                    apellidos: "",
+                    telefono: "",
+                    correo: "",
+                    notas: "",
+                  });
+                  setFormError("");
                   setIsCreateModalOpen(true);
                 }}
                 className="px-3.5 py-2 bg-sky-500 hover:bg-sky-600 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-xs"
@@ -479,13 +517,16 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xs">
         <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50 rounded-t-2xl">
           <div className="text-xs text-slate-500 font-medium flex items-center gap-2 flex-wrap">
-            <span>Mostrando <strong>{filteredClients.length}</strong> de <strong>{clients.length}</strong> clientes</span>
+            <span>
+              Mostrando <strong>{filteredClients.length}</strong> de{" "}
+              <strong>{clients.length}</strong> clientes
+            </span>
             {searchQuery && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
-                Filtro: "{searchQuery}"
+                Filtro: &quot;{searchQuery}&quot;
                 <button
                   type="button"
-                  onClick={() => setSearchQuery('')}
+                  onClick={() => setSearchQuery("")}
                   className="hover:text-sky-900 ml-0.5"
                   title="Quitar filtro"
                 >
@@ -520,7 +561,10 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                 const acordado = fin?.totalPrecioAcordado || 0;
 
                 return (
-                  <tr key={client.id} className="hover:bg-slate-50 transition-colors">
+                  <tr
+                    key={client.id}
+                    className="hover:bg-slate-50 transition-colors"
+                  >
                     {/* Alumno con Avatar */}
                     <td className="py-3 px-4 whitespace-nowrap">
                       <div className="flex items-center gap-2.5">
@@ -554,15 +598,23 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
-                              const cleanPhone = client.telefono.replace(/\D/g, '');
-                              const fullPhone = cleanPhone.startsWith('593') ? cleanPhone : `593${cleanPhone.replace(/^0/, '')}`;
+                              const cleanPhone = client.telefono.replace(
+                                /\D/g,
+                                "",
+                              );
+                              const fullPhone = cleanPhone.startsWith("593")
+                                ? cleanPhone
+                                : `593${cleanPhone.replace(/^0/, "")}`;
                               const text = encodeURIComponent(
                                 `Estimado(a) ${client.nombres} ${client.apellidos}, le saludamos de CMC Cobranzas.\n\n` +
-                                `Le recordamos que mantiene un saldo pendiente de $${saldo.toFixed(2)} por liquidar.\n` +
-                                `Para reportar su comprobante de pago, por favor remítalo por este medio.\n\n` +
-                                `Muchas gracias.`
+                                  `Le recordamos que mantiene un saldo pendiente de $${saldo.toFixed(2)} por liquidar.\n` +
+                                  `Para reportar su comprobante de pago, por favor remítalo por este medio.\n\n` +
+                                  `Muchas gracias.`,
                               );
-                              window.open(`https://wa.me/${fullPhone}?text=${text}`, '_blank');
+                              window.open(
+                                `https://wa.me/${fullPhone}?text=${text}`,
+                                "_blank",
+                              );
                             }}
                             className="p-1 hover:bg-emerald-100 rounded text-emerald-600 hover:text-emerald-700 transition-colors"
                             title="Enviar recordatorio de cobro por WhatsApp"
@@ -573,17 +625,26 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                       </div>
                       <div className="flex items-center gap-1 text-[11px] text-slate-400 mt-0.5">
                         <Mail className="w-3 h-3 text-slate-400 shrink-0" />
-                        <span className="truncate max-w-[140px]">{client.correo}</span>
+                        <span className="truncate max-w-[140px]">
+                          {client.correo}
+                        </span>
                       </div>
                     </td>
 
                     {/* Programas */}
                     <td className="py-3 px-4 whitespace-nowrap">
                       <span className="font-bold text-slate-800 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-lg text-xs">
-                        {fin?.deudas.length || 0} {(fin?.deudas.length || 0) === 1 ? 'programa' : 'programas'}
+                        {fin?.deudas.length || 0}{" "}
+                        {(fin?.deudas.length || 0) === 1
+                          ? "programa"
+                          : "programas"}
                       </span>
                       <span className="text-slate-500 font-mono text-[11px] block mt-1">
-                        Acordado: ${acordado.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        Acordado: $
+                        {acordado.toLocaleString("es-EC", {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}
                       </span>
                     </td>
 
@@ -592,9 +653,15 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                       {saldo > 0 ? (
                         <div>
                           <span className="font-mono font-black text-amber-700 text-sm tabular-nums">
-                            ${saldo.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            $
+                            {saldo.toLocaleString("es-EC", {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })}
                           </span>
-                          <span className="block text-[10px] text-slate-400">Por liquidar</span>
+                          <span className="block text-[10px] text-slate-400">
+                            Por liquidar
+                          </span>
                         </div>
                       ) : (
                         <div className="inline-flex items-center gap-1 text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-xl font-bold font-mono text-xs tabular-nums shadow-2xs">
@@ -606,7 +673,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
 
                     {/* Estado */}
                     <td className="py-3 px-4 text-center whitespace-nowrap">
-                      {client.estado === 'activo' ? (
+                      {client.estado === "activo" ? (
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-2xs">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
                           Activo
@@ -643,13 +710,17 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                             <button
                               onClick={() => toggleClientStatus(client.id)}
                               className={`p-1.5 rounded-lg transition-colors ${
-                                client.estado === 'activo'
-                                  ? 'text-amber-600 hover:bg-amber-50'
-                                  : 'text-emerald-600 hover:bg-emerald-50'
+                                client.estado === "activo"
+                                  ? "text-amber-600 hover:bg-amber-50"
+                                  : "text-emerald-600 hover:bg-emerald-50"
                               }`}
-                              title={client.estado === 'activo' ? 'Desactivar cliente' : 'Activar cliente'}
+                              title={
+                                client.estado === "activo"
+                                  ? "Desactivar cliente"
+                                  : "Activar cliente"
+                              }
                             >
-                              {client.estado === 'activo' ? (
+                              {client.estado === "activo" ? (
                                 <UserX className="w-3.5 h-3.5" />
                               ) : (
                                 <UserCheck className="w-3.5 h-3.5" />
@@ -667,16 +738,18 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                   <td colSpan={7} className="py-12 text-center">
                     <div className="max-w-xs mx-auto space-y-2">
                       <Users className="w-8 h-8 text-slate-300 mx-auto" />
-                      <p className="text-sm font-semibold text-slate-700">No se encontraron clientes</p>
+                      <p className="text-sm font-semibold text-slate-700">
+                        No se encontraron clientes
+                      </p>
                       <p className="text-xs text-slate-400">
                         {searchQuery
                           ? `No hay resultados para "${searchQuery}". Intenta con otro nombre, cédula o teléfono.`
-                          : 'No hay clientes registrados en esta sección.'}
+                          : "No hay clientes registrados en esta sección."}
                       </p>
                       {searchQuery && (
                         <button
                           type="button"
-                          onClick={() => setSearchQuery('')}
+                          onClick={() => setSearchQuery("")}
                           className="mt-2 inline-flex items-center gap-1 px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-colors"
                         >
                           <X className="w-3.5 h-3.5" />
@@ -710,7 +783,9 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
           <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full border border-slate-200 overflow-hidden">
             <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
               <h2 className="text-sm font-bold text-slate-900">
-                {editingClient ? 'Modificar Datos de Cliente' : 'Registrar Nuevo Cliente'}
+                {editingClient
+                  ? "Modificar Datos de Cliente"
+                  : "Registrar Nuevo Cliente"}
               </h2>
               <button
                 onClick={() => {
@@ -723,7 +798,10 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
               </button>
             </div>
 
-            <form onSubmit={handleSaveClient} className="p-5 space-y-3.5 text-xs">
+            <form
+              onSubmit={handleSaveClient}
+              className="p-5 space-y-3.5 text-xs"
+            >
               {formError && (
                 <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
@@ -734,20 +812,22 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="block font-semibold text-slate-700">
-                    Cédula / Identificación <span className="text-rose-500">* (10 dígitos)</span>
+                    Cédula / Identificación{" "}
+                    <span className="text-rose-500">* (10 dígitos)</span>
                   </label>
-                  {formData.cedula.length === 10 && (() => {
-                    const res = validateEcuadorianCedula(formData.cedula);
-                    return res.isValid ? (
-                      <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
-                        Válida · {res.province}
-                      </span>
-                    ) : (
-                      <span className="text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-md">
-                        Inválida
-                      </span>
-                    );
-                  })()}
+                  {formData.cedula.length === 10 &&
+                    (() => {
+                      const res = validateEcuadorianCedula(formData.cedula);
+                      return res.isValid ? (
+                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+                          Válida · {res.province}
+                        </span>
+                      ) : (
+                        <span className="text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-md">
+                          Inválida
+                        </span>
+                      );
+                    })()}
                 </div>
                 <input
                   type="text"
@@ -755,31 +835,56 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                   maxLength={10}
                   placeholder="Ej: 1755841002"
                   value={formData.cedula}
-                  onChange={(e) => setFormData({ ...formData, cedula: e.target.value.replace(/\D/g, '').slice(0, 10) })}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      cedula: e.target.value.replace(/\D/g, "").slice(0, 10),
+                    })
+                  }
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 font-mono focus:bg-white focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 focus:outline-none"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Nombres * (solo letras)</label>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    Nombres * (solo letras)
+                  </label>
                   <input
                     type="text"
                     required
                     placeholder="Carlos Andrés"
                     value={formData.nombres}
-                    onChange={(e) => setFormData({ ...formData, nombres: e.target.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/g, '') })}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        nombres: e.target.value.replace(
+                          /[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/g,
+                          "",
+                        ),
+                      })
+                    }
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:bg-white focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Apellidos * (solo letras)</label>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    Apellidos * (solo letras)
+                  </label>
                   <input
                     type="text"
                     required
                     placeholder="Mendoza Viteri"
                     value={formData.apellidos}
-                    onChange={(e) => setFormData({ ...formData, apellidos: e.target.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/g, '') })}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        apellidos: e.target.value.replace(
+                          /[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/g,
+                          "",
+                        ),
+                      })
+                    }
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:bg-white focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 focus:outline-none"
                   />
                 </div>
@@ -787,35 +892,55 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Teléfono</label>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    Teléfono
+                  </label>
                   <input
                     type="text"
                     placeholder="+593 98 412 8391"
                     maxLength={15}
                     value={formData.telefono}
-                    onChange={(e) => setFormData({ ...formData, telefono: e.target.value.replace(/[^\d+\s-]/g, '').slice(0, 15) })}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        telefono: e.target.value
+                          .replace(/[^\d+\s-]/g, "")
+                          .slice(0, 15),
+                      })
+                    }
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:bg-white focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Correo Electrónico</label>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    Correo Electrónico
+                  </label>
                   <input
                     type="email"
                     placeholder="carlos.mendoza@ejemplo.ec"
                     value={formData.correo}
-                    onChange={(e) => setFormData({ ...formData, correo: e.target.value.trim() })}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        correo: e.target.value.trim(),
+                      })
+                    }
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:bg-white focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Notas / Observaciones</label>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Notas / Observaciones
+                </label>
                 <textarea
                   rows={2}
                   placeholder="Detalles sobre becas, convenios o requerimientos especiales..."
                   value={formData.notas}
-                  onChange={(e) => setFormData({ ...formData, notas: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, notas: e.target.value })
+                  }
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:bg-white focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 focus:outline-none"
                 />
               </div>
@@ -835,7 +960,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                   type="submit"
                   className="px-4 py-2 bg-sky-500 hover:bg-sky-600 text-white rounded-xl font-semibold transition-colors shadow-xs"
                 >
-                  {editingClient ? 'Guardar Cambios' : 'Registrar Cliente'}
+                  {editingClient ? "Guardar Cambios" : "Registrar Cliente"}
                 </button>
               </div>
             </form>
@@ -873,8 +998,11 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                       Subir archivo de clientes o usar plantilla
                     </h3>
                     <p className="text-slate-500 mt-1 max-w-sm mx-auto">
-                      Columnas esperadas: <code>Cédula, Nombres, Apellidos, Teléfono, Correo, Notas</code>.
-                      El sistema validará duplicados antes de confirmar.
+                      Columnas esperadas:{" "}
+                      <code>
+                        Cédula, Nombres, Apellidos, Teléfono, Correo, Notas
+                      </code>
+                      . El sistema validará duplicados antes de confirmar.
                     </p>
                   </div>
                   <div className="pt-2 flex justify-center gap-3">
@@ -897,8 +1025,15 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                       Vista previa y validación de duplicados:
                     </span>
                     <span className="text-[11px] text-slate-500">
-                      Detectados: <strong>{previewData.filter((i) => !i.isDuplicate).length}</strong> nuevos,{' '}
-                      <strong className="text-rose-600">{previewData.filter((i) => i.isDuplicate).length}</strong> duplicados
+                      Detectados:{" "}
+                      <strong>
+                        {previewData.filter((i) => !i.isDuplicate).length}
+                      </strong>{" "}
+                      nuevos,{" "}
+                      <strong className="text-rose-600">
+                        {previewData.filter((i) => i.isDuplicate).length}
+                      </strong>{" "}
+                      duplicados
                     </span>
                   </div>
 
@@ -916,21 +1051,29 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                         {previewData.map((row, idx) => (
                           <tr
                             key={idx}
-                            className={row.isDuplicate ? 'bg-rose-50/70 text-rose-900' : 'hover:bg-slate-50'}
+                            className={
+                              row.isDuplicate
+                                ? "bg-rose-50/70 text-rose-900"
+                                : "hover:bg-slate-50"
+                            }
                           >
                             <td className="p-2 font-mono">{row.cedula}</td>
                             <td className="p-2 font-semibold">
                               {row.nombres} {row.apellidos}
                             </td>
-                            <td className="p-2 text-slate-500">{row.telefono}</td>
+                            <td className="p-2 text-slate-500">
+                              {row.telefono}
+                            </td>
                             <td className="p-2 font-medium">
                               {row.isDuplicate ? (
                                 <span className="text-rose-600 flex items-center gap-1 font-semibold">
-                                  <AlertTriangle className="w-3.5 h-3.5" /> Ya existe cédula
+                                  <AlertTriangle className="w-3.5 h-3.5" /> Ya
+                                  existe cédula
                                 </span>
                               ) : (
                                 <span className="text-emerald-700 flex items-center gap-1 font-semibold">
-                                  <CheckCircle2 className="w-3.5 h-3.5" /> Válido para crear
+                                  <CheckCircle2 className="w-3.5 h-3.5" />{" "}
+                                  Válido para crear
                                 </span>
                               )}
                             </td>
@@ -941,7 +1084,8 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                   </div>
 
                   <p className="text-[11px] text-slate-500">
-                    Los registros duplicados serán omitidos automáticamente para proteger la integridad de las cuentas por cobrar.
+                    Los registros duplicados serán omitidos automáticamente para
+                    proteger la integridad de las cuentas por cobrar.
                   </p>
                 </div>
               )}
@@ -959,7 +1103,8 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                   onClick={handleConfirmImport}
                   className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold text-xs transition-colors"
                 >
-                  Confirmar Importación ({previewData.filter((i) => !i.isDuplicate).length})
+                  Confirmar Importación (
+                  {previewData.filter((i) => !i.isDuplicate).length})
                 </button>
               )}
             </div>
@@ -975,12 +1120,16 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
             <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
               <div className="flex items-center gap-3.5">
                 <div className="w-11 h-11 rounded-2xl bg-sky-500 text-white flex items-center justify-center font-bold text-base shadow-sm">
-                  {getInitials(selectedFinancials.client.nombres, selectedFinancials.client.apellidos)}
+                  {getInitials(
+                    selectedFinancials.client.nombres,
+                    selectedFinancials.client.apellidos,
+                  )}
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
                     <h2 className="text-base font-bold text-slate-900 leading-tight">
-                      {selectedFinancials.client.nombres} {selectedFinancials.client.apellidos}
+                      {selectedFinancials.client.nombres}{" "}
+                      {selectedFinancials.client.apellidos}
                     </h2>
                     <span className="text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
@@ -988,7 +1137,9 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                     </span>
                   </div>
                   <p className="text-xs text-slate-500 font-mono mt-0.5">
-                    CI: {selectedFinancials.client.cedula} · Tel: {selectedFinancials.client.telefono} · {selectedFinancials.client.correo}
+                    CI: {selectedFinancials.client.cedula} · Tel:{" "}
+                    {selectedFinancials.client.telefono} ·{" "}
+                    {selectedFinancials.client.correo}
                   </p>
                 </div>
               </div>
@@ -1003,27 +1154,51 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
             {/* Financial Summary Strip */}
             <div className="grid grid-cols-4 bg-slate-900 text-white p-4 text-center divide-x divide-slate-800 text-xs">
               <div>
-                <span className="text-[10px] text-slate-400 uppercase tracking-wider block">Precio Nominal</span>
+                <span className="text-[10px] text-slate-400 uppercase tracking-wider block">
+                  Precio Nominal
+                </span>
                 <span className="text-sm font-bold font-mono tabular-nums text-slate-300">
-                  ${selectedFinancials.totalPrecioNominal.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  $
+                  {selectedFinancials.totalPrecioNominal.toLocaleString(
+                    "es-EC",
+                    { minimumFractionDigits: 2, maximumFractionDigits: 2 },
+                  )}
                 </span>
               </div>
               <div>
-                <span className="text-[10px] text-slate-400 uppercase tracking-wider block">Precio Acordado</span>
+                <span className="text-[10px] text-slate-400 uppercase tracking-wider block">
+                  Precio Acordado
+                </span>
                 <span className="text-sm font-black font-mono tabular-nums text-sky-400">
-                  ${selectedFinancials.totalPrecioAcordado.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  $
+                  {selectedFinancials.totalPrecioAcordado.toLocaleString(
+                    "es-EC",
+                    { minimumFractionDigits: 2, maximumFractionDigits: 2 },
+                  )}
                 </span>
               </div>
               <div>
-                <span className="text-[10px] text-slate-400 uppercase tracking-wider block">Total Recaudado</span>
+                <span className="text-[10px] text-slate-400 uppercase tracking-wider block">
+                  Total Recaudado
+                </span>
                 <span className="text-sm font-black font-mono tabular-nums text-emerald-400">
-                  ${selectedFinancials.totalPagado.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  $
+                  {selectedFinancials.totalPagado.toLocaleString("es-EC", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
                 </span>
               </div>
               <div>
-                <span className="text-[10px] text-slate-400 uppercase tracking-wider block">Saldo Pendiente</span>
+                <span className="text-[10px] text-slate-400 uppercase tracking-wider block">
+                  Saldo Pendiente
+                </span>
                 <span className="text-sm font-black font-mono tabular-nums text-amber-400">
-                  ${selectedFinancials.saldoPendienteTotal.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  $
+                  {selectedFinancials.saldoPendienteTotal.toLocaleString(
+                    "es-EC",
+                    { minimumFractionDigits: 2, maximumFractionDigits: 2 },
+                  )}
                 </span>
               </div>
             </div>
@@ -1041,7 +1216,9 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                     <button
                       onClick={() => {
                         setSelectedClientDetailId(null);
-                        onRegisterPaymentForClient(selectedFinancials.client.id);
+                        onRegisterPaymentForClient(
+                          selectedFinancials.client.id,
+                        );
                       }}
                       className="px-2.5 py-1 bg-sky-50 hover:bg-sky-100 text-slate-900 rounded-lg font-bold text-[11px] border border-sky-200 transition-colors"
                     >
@@ -1064,39 +1241,68 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                               {fin?.product?.nombre || debt.productoId}
                             </span>
                             <span className="text-[11px] text-slate-500">
-                              Adquisición: {debt.fechaAdquisicion} · ID: {debt.id}
+                              Adquisición: {debt.fechaAdquisicion} · ID:{" "}
+                              {debt.id}
                             </span>
                           </div>
                           <span
                             className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${
-                              debt.estado === 'pagada'
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                : debt.estado === 'parcial'
-                                ? 'bg-amber-50 text-amber-700 border-amber-200'
-                                : 'bg-slate-100 text-slate-700 border-slate-200'
+                              debt.estado === "pagada"
+                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                : debt.estado === "parcial"
+                                  ? "bg-amber-50 text-amber-700 border-amber-200"
+                                  : "bg-slate-100 text-slate-700 border-slate-200"
                             }`}
                           >
-                            {debt.estado === 'pagada' ? 'Pagada' : debt.estado === 'parcial' ? 'Parcial' : 'Pendiente'}
+                            {debt.estado === "pagada"
+                              ? "Pagada"
+                              : debt.estado === "parcial"
+                                ? "Parcial"
+                                : "Pendiente"}
                           </span>
                         </div>
 
                         <div className="grid grid-cols-3 gap-2 bg-white p-2.5 rounded-xl border border-slate-200 text-center text-[11px]">
                           <div>
-                            <span className="text-slate-400 block text-[10px]">Acordado</span>
+                            <span className="text-slate-400 block text-[10px]">
+                              Acordado
+                            </span>
                             <span className="font-bold font-mono tabular-nums text-slate-800">
-                              ${debt.precioAcordado.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              $
+                              {debt.precioAcordado.toLocaleString("es-EC", {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2,
+                              })}
                             </span>
                           </div>
                           <div>
-                            <span className="text-slate-400 block text-[10px]">Abonado</span>
+                            <span className="text-slate-400 block text-[10px]">
+                              Abonado
+                            </span>
                             <span className="font-bold font-mono tabular-nums text-emerald-600">
-                              ${(fin?.validPaymentsTotal || 0).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              $
+                              {(fin?.validPaymentsTotal || 0).toLocaleString(
+                                "es-EC",
+                                {
+                                  minimumFractionDigits: 2,
+                                  maximumFractionDigits: 2,
+                                },
+                              )}
                             </span>
                           </div>
                           <div>
-                            <span className="text-slate-400 block text-[10px]">Saldo</span>
+                            <span className="text-slate-400 block text-[10px]">
+                              Saldo
+                            </span>
                             <span className="font-bold font-mono tabular-nums text-amber-600">
-                              ${(fin?.saldoPendiente || 0).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              $
+                              {(fin?.saldoPendiente || 0).toLocaleString(
+                                "es-EC",
+                                {
+                                  minimumFractionDigits: 2,
+                                  maximumFractionDigits: 2,
+                                },
+                              )}
                             </span>
                           </div>
                         </div>
@@ -1120,30 +1326,40 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                 </h3>
 
                 {selectedFinancials.pagos.length === 0 ? (
-                  <p className="text-slate-400 text-xs italic">No hay pagos registrados para este cliente.</p>
+                  <p className="text-slate-400 text-xs italic">
+                    No hay pagos registrados para este cliente.
+                  </p>
                 ) : (
                   <div className="space-y-2">
                     {selectedFinancials.pagos.map((p) => (
                       <div
                         key={p.id}
                         className={`p-3 rounded-xl border flex items-center justify-between text-xs ${
-                          p.estadoRegistro === 'anulado'
-                            ? 'bg-rose-50/50 border-rose-200 opacity-60'
-                            : 'bg-white border-slate-200 shadow-xs'
+                          p.estadoRegistro === "anulado"
+                            ? "bg-rose-50/50 border-rose-200 opacity-60"
+                            : "bg-white border-slate-200 shadow-xs"
                         }`}
                       >
                         <div>
                           <div className="flex items-center gap-2">
                             <span className="font-bold font-mono tabular-nums text-slate-900">
-                              ${p.monto.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              $
+                              {p.monto.toLocaleString("es-EC", {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2,
+                              })}
                             </span>
-                            <span className="text-slate-500 font-mono text-[11px]">· {p.fechaPago}</span>
+                            <span className="text-slate-500 font-mono text-[11px]">
+                              · {p.fechaPago}
+                            </span>
                             <span className="font-mono text-[11px] font-bold text-slate-700">
-                              [{p.numeroTransaccion || 'Sin TX'}]
+                              [{p.numeroTransaccion || "Sin TX"}]
                             </span>
                           </div>
                           <div className="flex items-center gap-2 mt-1">
-                            <span className="text-[11px] text-slate-500 capitalize">{p.metodo}</span>
+                            <span className="text-[11px] text-slate-500 capitalize">
+                              {p.metodo}
+                            </span>
                             {p.bancoOrigen && renderBankBadge(p.bancoOrigen)}
                           </div>
                           {p.motivoAnulacion && (
@@ -1156,9 +1372,10 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                         <div className="flex items-center gap-2">
                           <span
                             className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${
-                              p.estadoConciliacion === 'conciliado_auto' || p.estadoConciliacion === 'conciliado_manual'
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                : 'bg-amber-50 text-amber-700 border-amber-200'
+                              p.estadoConciliacion === "conciliado_auto" ||
+                              p.estadoConciliacion === "conciliado_manual"
+                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                : "bg-amber-50 text-amber-700 border-amber-200"
                             }`}
                           >
                             {p.estadoConciliacion}
@@ -1198,24 +1415,31 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                         className="p-3 bg-white border border-slate-200 rounded-xl flex items-center justify-between text-xs shadow-xs"
                       >
                         <div>
-                          <div className="font-bold text-slate-900 font-mono">{inv.numeroFactura}</div>
+                          <div className="font-bold text-slate-900 font-mono">
+                            {inv.numeroFactura}
+                          </div>
                           <div className="text-[11px] text-slate-500">
-                            Fecha: {inv.fechaFactura} · Monto:{' '}
+                            Fecha: {inv.fechaFactura} · Monto:{" "}
                             <strong className="font-mono tabular-nums text-slate-800">
-                              ${(inv.monto || 0).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              $
+                              {(inv.monto || 0).toLocaleString("es-EC", {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2,
+                              })}
                             </strong>
                           </div>
                           {inv.nombreArchivo && (
                             <div className="text-[10px] text-slate-700 flex items-center gap-1 mt-0.5 font-medium">
-                              <FileText className="w-3 h-3 text-sky-600" /> {inv.nombreArchivo}
+                              <FileText className="w-3 h-3 text-sky-600" />{" "}
+                              {inv.nombreArchivo}
                             </div>
                           )}
                         </div>
                         <span
                           className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
-                            inv.estadoDocumental === 'registrada'
-                              ? 'bg-slate-100 text-slate-900 border-slate-200'
-                              : 'bg-slate-100 text-slate-600'
+                            inv.estadoDocumental === "registrada"
+                              ? "bg-slate-100 text-slate-900 border-slate-200"
+                              : "bg-slate-100 text-slate-600"
                           }`}
                         >
                           {inv.estadoDocumental}
@@ -1235,16 +1459,23 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
 
                 <div className="space-y-2 border-l-2 border-slate-200 pl-3">
                   {clientAuditEvents.length === 0 ? (
-                    <p className="text-slate-400 text-xs">Sin registros de auditoría específicos.</p>
+                    <p className="text-slate-400 text-xs">
+                      Sin registros de auditoría específicos.
+                    </p>
                   ) : (
                     clientAuditEvents.map((aud) => (
                       <div key={aud.id} className="text-xs space-y-0.5">
                         <div className="flex items-center gap-2">
-                          <span className="font-semibold text-slate-800 capitalize">{aud.accion}</span>
-                          <span className="text-[10px] text-slate-400">{aud.fechaHora}</span>
+                          <span className="font-semibold text-slate-800 capitalize">
+                            {aud.accion}
+                          </span>
+                          <span className="text-[10px] text-slate-400">
+                            {aud.fechaHora}
+                          </span>
                         </div>
                         <div className="text-slate-600 text-[11px]">
-                          Por {aud.usuarioNombre} · {aud.motivo || 'Operación registrada'}
+                          Por {aud.usuarioNombre} ·{" "}
+                          {aud.motivo || "Operación registrada"}
                         </div>
                       </div>
                     ))

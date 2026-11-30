@@ -1,6 +1,6 @@
-import React from 'react';
-import { ShieldAlert, ArrowLeft, ShieldCheck, LogOut } from 'lucide-react';
-import { useApp } from '../../context/AppContext';
+import React from "react";
+import { ShieldAlert, ArrowLeft, ShieldCheck, LogOut } from "lucide-react";
+import { useApp } from "../../context/AppContext";
 
 interface RestrictedAccessViewProps {
   moduleName: string;
@@ -19,12 +19,19 @@ export const RestrictedAccessView: React.FC<RestrictedAccessViewProps> = ({
         <ShieldAlert className="w-8 h-8" />
       </div>
 
-      <h2 className="text-xl font-bold text-slate-900 tracking-tight">Acceso Restringido</h2>
+      <h2 className="text-xl font-bold text-slate-900 tracking-tight">
+        Acceso Restringido
+      </h2>
 
       <p className="text-xs text-slate-600 mt-2 leading-relaxed">
-        El usuario <strong>{currentUser.nombre} (@{currentUser.username})</strong> con cargo{' '}
-        <span className="text-slate-900 font-bold">{currentUser.cargo}</span> no cuenta con
-        permisos suficientes para acceder al módulo de <strong>{moduleName}</strong>.
+        El usuario{" "}
+        <strong>
+          {currentUser.nombre} (@{currentUser.username})
+        </strong>{" "}
+        con cargo{" "}
+        <span className="text-slate-900 font-bold">{currentUser.cargo}</span> no
+        cuenta con permisos suficientes para acceder al módulo de{" "}
+        <strong>{moduleName}</strong>.
       </p>
 
       <div className="mt-6 flex flex-col gap-2.5 w-full">
@@ -38,13 +45,13 @@ export const RestrictedAccessView: React.FC<RestrictedAccessViewProps> = ({
           </button>
         )}
 
-        {currentUser.username !== 'admin' && (
+        {currentUser.username !== "admin" && (
           <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between gap-3 text-left">
             <div className="text-[11px] text-slate-500">
               ¿Necesitas administrar permisos o acceder como Administrador?
             </div>
             <button
-              onClick={() => setCurrentUserId('admin')}
+              onClick={() => setCurrentUserId("admin")}
               className="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-[11px] font-semibold flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
             >
               <ShieldCheck className="w-3.5 h-3.5 text-sky-400" />

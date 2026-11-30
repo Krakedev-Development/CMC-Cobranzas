@@ -1,7 +1,7 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { useApp } from '../context/AppContext';
-import { Debt, Client, Product, Payment, ExtractedData, PaymentMethod } from '../types';
-import { api } from '../services/api';
+import React, { useState, useMemo, useEffect, useCallback } from "react";
+import { useApp } from "../context/AppContext";
+import { Debt, Product, Payment, ExtractedData, PaymentMethod } from "../types";
+import { api } from "../services/api";
 import {
   Receipt,
   Plus,
@@ -13,51 +13,47 @@ import {
   FileSpreadsheet,
   X,
   CreditCard,
-  DollarSign,
-  UserCheck,
-  Edit2,
   Eye,
   History,
   FileText,
   Printer,
   Download,
-  Sparkles,
   ShieldAlert,
-  ChevronRight,
-  TrendingUp,
   Ban,
-  ArrowRight,
   Check,
   Banknote,
   ArrowLeftRight,
   Calendar,
   Bell,
   AlertOctagon,
-  RefreshCw,
   Landmark,
   Loader2,
   MessageCircle,
-} from 'lucide-react';
-import { CustomSelect } from '../components/common/CustomSelect';
-import { Pagination } from '../components/common/Pagination';
-import { DatePicker } from '../components/common/DatePicker';
-import { validateEcuadorianCedula, validateEcuadorianPhone } from '../utils/ecuadorian-id.validator';
+} from "lucide-react";
+import { CustomSelect } from "../components/common/CustomSelect";
+import { Pagination } from "../components/common/Pagination";
+import { DatePicker } from "../components/common/DatePicker";
+import {
+  validateEcuadorianCedula,
+  validateEcuadorianPhone,
+} from "../utils/ecuadorian-id.validator";
 
-export type DebtStatusTab = 'todas' | 'al_dia' | 'vencidos' | 'en_comprobacion' | 'conciliados';
+export type DebtStatusTab =
+  "todas" | "al_dia" | "vencidos" | "en_comprobacion" | "conciliados";
 
 interface DebtsViewProps {
   onRegisterPaymentForDebt?: (debtId: string, clientId: string) => void;
   onViewVoucher?: (payment: Payment) => void;
   preselectedClientId?: string | null;
   preselectedDebtId?: string | null;
-  initialTab?: 'deudas' | 'pagos';
+  initialTab?: "deudas" | "pagos";
 }
 
 export const DebtsView: React.FC<DebtsViewProps> = ({
   onViewVoucher,
   preselectedClientId,
   preselectedDebtId,
-  initialTab = 'deudas',
+  initialTab = "deudas",
 }) => {
   const {
     debts,
@@ -73,13 +69,12 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
     registerPayment,
     cancelPayment,
     logAudit,
-    currentUser,
     exportToCSV,
     exportToPDF,
     printPaymentReceipt,
   } = useApp();
 
-  const canExport = hasPermission('deudas', 'exportar');
+  const canExport = hasPermission("deudas", "exportar");
 
   const getModalidadCuotas = (d: Debt): string => {
     if (d.plazoMeses && d.plazoMeses > 1) {
@@ -117,11 +112,11 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
       return [
         d.id,
         client ? `${client.nombres} ${client.apellidos}` : d.clienteId,
-        client?.cedula || '-',
+        client?.cedula || "-",
         product?.nombre || d.productoId,
         getModalidadCuotas(d),
         d.fechaAdquisicion,
-        d.fechaCompromisoPago || '-',
+        d.fechaCompromisoPago || "-",
         d.diasMora || 0,
         d.precioNominalAplicado.toFixed(2),
         d.precioAcordado.toFixed(2),
@@ -130,7 +125,7 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
         d.estado,
       ];
     });
-    exportToCSV('Cuentas_Por_Cobrar_Deudas', headers, rows);
+    exportToCSV("Cuentas_Por_Cobrar_Deudas", headers, rows);
   };
 
   const handleExportDebtsPDF = () => {
@@ -154,11 +149,11 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
       const fin = getDebtFinancials(d.id);
       return [
         client ? `${client.nombres} ${client.apellidos}` : d.clienteId,
-        client?.cedula || '-',
+        client?.cedula || "-",
         product?.nombre || d.productoId,
         getModalidadCuotas(d),
         d.fechaAdquisicion,
-        d.fechaCompromisoPago || '-',
+        d.fechaCompromisoPago || "-",
         `${d.diasMora || 0} d`,
         d.precioAcordado.toFixed(2),
         (fin?.validPaymentsTotal || 0).toFixed(2),
@@ -166,22 +161,27 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
         d.estado,
       ];
     });
-    exportToPDF('Reporte de Cuentas por Cobrar (Deudas)', headers, rows, 'Listado oficial de cartera y saldos vigentes');
+    exportToPDF(
+      "Reporte de Cuentas por Cobrar (Deudas)",
+      headers,
+      rows,
+      "Listado oficial de cartera y saldos vigentes",
+    );
   };
 
   const handleExportPaymentsExcel = () => {
     if (!canExport) return;
     const headers = [
-      'Fecha',
-      'Registrado',
-      'Recibo',
-      'Cliente',
-      'Proyecto',
-      'Cuota / detalle',
-      'Medio',
-      'Referencia',
-      'Valor',
-      'Acumulado',
+      "Fecha",
+      "Registrado",
+      "Recibo",
+      "Cliente",
+      "Proyecto",
+      "Cuota / detalle",
+      "Medio",
+      "Referencia",
+      "Valor",
+      "Acumulado",
     ];
 
     let runningTotal = 0;
@@ -190,51 +190,60 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
       const debt = debts.find((d) => d.id === p.deudaId);
       const product = products.find((pr) => pr.id === debt?.productoId);
 
-      const isAnulado = p.estadoRegistro === 'anulado';
+      const isAnulado = p.estadoRegistro === "anulado";
       const valorNum = isAnulado ? -Math.abs(p.monto) : p.monto;
       runningTotal += valorNum;
 
-      const seqStr = String(idx + 1).padStart(4, '0');
+      const seqStr = String(idx + 1).padStart(4, "0");
       const reciboCode = isAnulado ? `ANU-${seqStr}` : `REC-${seqStr}`;
-      const fechaDisplay = p.fechaPago ? p.fechaPago.slice(0, 10) : '-';
-      const horaDisplay = p.createdAt ? new Date(p.createdAt).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' }) : '10:00';
+      const fechaDisplay = p.fechaPago ? p.fechaPago.slice(0, 10) : "-";
+      const horaDisplay = p.createdAt
+        ? new Date(p.createdAt).toLocaleTimeString("es-EC", {
+            hour: "2-digit",
+            minute: "2-digit",
+          })
+        : "10:00";
 
       const cuotaDetalle = isAnulado
-        ? (p.observaciones ? `Anula ${reciboCode} - ${p.observaciones}` : 'Anula REC - monto equivocado')
-        : (p.observaciones || 'Abono / Cuota');
+        ? p.observaciones
+          ? `Anula ${reciboCode} - ${p.observaciones}`
+          : "Anula REC - monto equivocado"
+        : p.observaciones || "Abono / Cuota";
 
-      const medioDisplay = p.metodo ? (p.metodo.charAt(0).toUpperCase() + p.metodo.slice(1)) : 'Transferencia';
+      const medioDisplay = p.metodo
+        ? p.metodo.charAt(0).toUpperCase() + p.metodo.slice(1)
+        : "Transferencia";
 
       return [
         fechaDisplay,
         horaDisplay,
         reciboCode,
         client ? `${client.nombres} ${client.apellidos}` : p.clienteId,
-        product?.nombre || 'Capacitación Académica',
+        product?.nombre || "Capacitación Académica",
         cuotaDetalle,
         medioDisplay,
-        p.numeroTransaccion || p.referencia || '—',
+        p.numeroTransaccion || p.referencia || "—",
         valorNum,
         runningTotal,
       ];
     });
 
-    exportToCSV('Historial-cobros_Pichincha-4521_2026-11', headers, rows);
+    exportToCSV("Historial-cobros_Pichincha-4521_2026-11", headers, rows);
   };
 
   const handleExportPaymentsPDF = () => {
     if (!canExport) return;
     const headers = [
-      'Fecha',
-      'Registrado',
-      'Recibo',
-      'Cliente',
-      'Proyecto',
-      'Cuota / detalle',
-      'Medio',
-      'Referencia',
-      'Valor ($)',
-      'Acumulado ($)',
+      "Fecha",
+      "Registrado",
+      "Recibo",
+      "Cliente",
+      "Proyecto",
+      "Cuota / detalle",
+      "Medio",
+      "Referencia",
+      "Valor ($)",
+      "Acumulado ($)",
     ];
 
     let runningTotal = 0;
@@ -243,40 +252,49 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
       const debt = debts.find((d) => d.id === p.deudaId);
       const product = products.find((pr) => pr.id === debt?.productoId);
 
-      const isAnulado = p.estadoRegistro === 'anulado';
+      const isAnulado = p.estadoRegistro === "anulado";
       const valorNum = isAnulado ? -Math.abs(p.monto) : p.monto;
       runningTotal += valorNum;
 
-      const seqStr = String(idx + 1).padStart(4, '0');
+      const seqStr = String(idx + 1).padStart(4, "0");
       const reciboCode = isAnulado ? `ANU-${seqStr}` : `REC-${seqStr}`;
-      const fechaDisplay = p.fechaPago ? p.fechaPago.slice(0, 10) : '-';
-      const horaDisplay = p.createdAt ? new Date(p.createdAt).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' }) : '10:00';
+      const fechaDisplay = p.fechaPago ? p.fechaPago.slice(0, 10) : "-";
+      const horaDisplay = p.createdAt
+        ? new Date(p.createdAt).toLocaleTimeString("es-EC", {
+            hour: "2-digit",
+            minute: "2-digit",
+          })
+        : "10:00";
 
       const cuotaDetalle = isAnulado
-        ? (p.observaciones ? `Anula ${reciboCode} - ${p.observaciones}` : 'Anulación de pago')
-        : (p.observaciones || 'Abono / Cuota');
+        ? p.observaciones
+          ? `Anula ${reciboCode} - ${p.observaciones}`
+          : "Anulación de pago"
+        : p.observaciones || "Abono / Cuota";
 
-      const medioDisplay = p.metodo ? (p.metodo.charAt(0).toUpperCase() + p.metodo.slice(1)) : 'Transferencia';
+      const medioDisplay = p.metodo
+        ? p.metodo.charAt(0).toUpperCase() + p.metodo.slice(1)
+        : "Transferencia";
 
       return [
         fechaDisplay,
         horaDisplay,
         reciboCode,
         client ? `${client.nombres} ${client.apellidos}` : p.clienteId,
-        product?.nombre || 'Capacitación Académica',
+        product?.nombre || "Capacitación Académica",
         cuotaDetalle,
         medioDisplay,
-        p.numeroTransaccion || p.referencia || '—',
+        p.numeroTransaccion || p.referencia || "—",
         valorNum,
         runningTotal,
       ];
     });
 
     exportToPDF(
-      'Historial de cobros · CMC Cobranzas',
+      "Historial de cobros · CMC Cobranzas",
       headers,
       rows,
-      `Periodo: ${new Date().toLocaleDateString('es-EC', { month: 'long', year: 'numeric' })} · Saldo según cobros registrados (no es el saldo bancario)`
+      `Periodo: ${new Date().toLocaleDateString("es-EC", { month: "long", year: "numeric" })} · Saldo según cobros registrados (no es el saldo bancario)`,
     );
   };
 
@@ -287,18 +305,20 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
     const saldo = fin ? fin.saldoPendiente : debt.precioAcordado;
 
     if (!client?.telefono) return;
-    const cleanPhone = client.telefono.replace(/\D/g, '');
-    const fullPhone = cleanPhone.startsWith('593') ? cleanPhone : `593${cleanPhone.replace(/^0/, '')}`;
+    const cleanPhone = client.telefono.replace(/\D/g, "");
+    const fullPhone = cleanPhone.startsWith("593")
+      ? cleanPhone
+      : `593${cleanPhone.replace(/^0/, "")}`;
 
     const text = encodeURIComponent(
       `Estimado(a) ${client.nombres} ${client.apellidos}, le saludamos cordialmente de CMC Cobranzas.\n\n` +
-      `Le recordamos que mantiene un saldo pendiente de $${saldo.toFixed(2)} correspondiente a su programa: "${product?.nombre || 'Formación Académica'}".\n\n` +
-      `Fecha de compromiso: ${debt.fechaCompromisoPago || 'Inmediata'}.\n` +
-      `Para reportar su transferencia o depósito, por favor adjunte su comprobante por este medio.\n\n` +
-      `Muchas gracias por su atención.`
+        `Le recordamos que mantiene un saldo pendiente de $${saldo.toFixed(2)} correspondiente a su programa: "${product?.nombre || "Formación Académica"}".\n\n` +
+        `Fecha de compromiso: ${debt.fechaCompromisoPago || "Inmediata"}.\n` +
+        `Para reportar su transferencia o depósito, por favor adjunte su comprobante por este medio.\n\n` +
+        `Muchas gracias por su atención.`,
     );
 
-    window.open(`https://wa.me/${fullPhone}?text=${text}`, '_blank');
+    window.open(`https://wa.me/${fullPhone}?text=${text}`, "_blank");
   };
 
   const handlePrintPaymentReceipt = (payment: Payment) => {
@@ -310,51 +330,70 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
   };
 
   // Active Sub-Tab: "deudas" or "pagos"
-  const [activeTab, setActiveTab] = useState<'deudas' | 'pagos'>(initialTab);
+  const [activeTab, setActiveTab] = useState<"deudas" | "pagos">(initialTab);
 
   // --- SUB-PESTAÑAS DE ESTADO DE DEUDAS ---
-  const [debtStatusTab, setDebtStatusTab] = useState<DebtStatusTab>('todas');
+  const [debtStatusTab, setDebtStatusTab] = useState<DebtStatusTab>("todas");
 
   // --- TAB 1 (DEUDAS) FILTERS & PAGINATION ---
-  const [debtSearchQuery, setDebtSearchQuery] = useState('');
-  const [productFilter, setProductFilter] = useState('all');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [debtMethodFilter, setDebtMethodFilter] = useState('all');
+  const [debtSearchQuery, setDebtSearchQuery] = useState("");
+  const [productFilter, setProductFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [debtMethodFilter, setDebtMethodFilter] = useState("all");
   const [debtsCurrentPage, setDebtsCurrentPage] = useState(1);
   const [debtsPageSize, setDebtsPageSize] = useState(15);
 
   // --- TAB 2 (PAGOS) FILTERS & PAGINATION ---
-  const [paymentSearchQuery, setPaymentSearchQuery] = useState('');
-  const [reconciliationFilter, setReconciliationFilter] = useState('all');
-  const [paymentStatusFilter, setPaymentStatusFilter] = useState('all');
-  const [paymentMethodFilter, setPaymentMethodFilter] = useState('all');
+  const [paymentSearchQuery, setPaymentSearchQuery] = useState("");
+  const [reconciliationFilter, setReconciliationFilter] = useState("all");
+  const [paymentStatusFilter, setPaymentStatusFilter] = useState("all");
+  const [paymentMethodFilter, setPaymentMethodFilter] = useState("all");
   const [paymentsCurrentPage, setPaymentsCurrentPage] = useState(1);
   const [paymentsPageSize, setPaymentsPageSize] = useState(15);
 
   // --- CREATE DEBT / NUEVA VENTA MODAL STATE ---
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [selectedClientId, setSelectedClientId] = useState(preselectedClientId || '');
-  const [clientSearchText, setClientSearchText] = useState('');
-  const [selectedProductId, setSelectedProductId] = useState('');
-  const [productSearchText, setProductSearchText] = useState('');
+  const [selectedClientId, setSelectedClientId] = useState(
+    preselectedClientId || "",
+  );
+  const [clientSearchText, setClientSearchText] = useState("");
+  const [selectedProductId, setSelectedProductId] = useState("");
+  const [productSearchText, setProductSearchText] = useState("");
   const [precioNominal, setPrecioNominal] = useState<number>(0);
-  const [precioAcordado, setPrecioAcordado] = useState<string>('');
-  const [saleFechaAdquisicion, setSaleFechaAdquisicion] = useState<string>(new Date().toISOString().slice(0, 10));
-  const [saleFechaCompromisoPago, setSaleFechaCompromisoPago] = useState<string>('');
-  const [salePaymentMethod, setSalePaymentMethod] = useState<PaymentMethod>('transferencia');
-  const [saleBankOrEntity, setSaleBankOrEntity] = useState<string>('Banco Pichincha');
-  const [saleRequiresFinancing, setSaleRequiresFinancing] = useState<boolean>(false);
+  const [precioAcordado, setPrecioAcordado] = useState<string>("");
+  const [saleFechaAdquisicion, setSaleFechaAdquisicion] = useState<string>(
+    new Date().toISOString().slice(0, 10),
+  );
+  const [saleFechaCompromisoPago, setSaleFechaCompromisoPago] =
+    useState<string>("");
+  const [salePaymentMethod, setSalePaymentMethod] =
+    useState<PaymentMethod>("transferencia");
+  const [saleBankOrEntity, setSaleBankOrEntity] =
+    useState<string>("Banco Pichincha");
+  const [saleRequiresFinancing, setSaleRequiresFinancing] =
+    useState<boolean>(false);
   const [salePlazoMeses, setSalePlazoMeses] = useState<number>(3);
   const [saleDiaCorte, setSaleDiaCorte] = useState<number>(15);
-  const [saleRegisterInitialPayment, setSaleRegisterInitialPayment] = useState<boolean>(false);
-  const [saleInitialPayAmount, setSaleInitialPayAmount] = useState<string>('');
-  const [saleInitialTxNumber, setSaleInitialTxNumber] = useState<string>('');
+  const [saleRegisterInitialPayment, setSaleRegisterInitialPayment] =
+    useState<boolean>(false);
+  const [saleInitialPayAmount, setSaleInitialPayAmount] = useState<string>("");
+  const [saleInitialTxNumber, setSaleInitialTxNumber] = useState<string>("");
   const [isQuickClientOpen, setIsQuickClientOpen] = useState<boolean>(false);
-  const [quickClient, setQuickClient] = useState({ cedula: '', nombres: '', apellidos: '', telefono: '', correo: '' });
-  const [quickClientError, setQuickClientError] = useState('');
-  const [saleVoucherFileName, setSaleVoucherFileName] = useState<string | null>(null);
+  const [quickClient, setQuickClient] = useState({
+    cedula: "",
+    nombres: "",
+    apellidos: "",
+    telefono: "",
+    correo: "",
+  });
+  const [quickClientError, setQuickClientError] = useState("");
+  const [saleVoucherFileName, setSaleVoucherFileName] = useState<string | null>(
+    null,
+  );
   const [saleVoucherFile, setSaleVoucherFile] = useState<File | null>(null);
-  const [saleVoucherPreviewUrl, setSaleVoucherPreviewUrl] = useState<string | null>(null);
+  const [saleVoucherPreviewUrl, setSaleVoucherPreviewUrl] = useState<
+    string | null
+  >(null);
   const [isSaleOcrScanning, setIsSaleOcrScanning] = useState<boolean>(false);
   const [saleOcrExtracted, setSaleOcrExtracted] = useState<{
     amount?: number;
@@ -362,61 +401,74 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
     bank?: string;
     date?: string;
   } | null>(null);
-  const [observaciones, setObservaciones] = useState('');
-  const [formError, setFormError] = useState('');
+  const [observaciones, setObservaciones] = useState("");
+  const [formError, setFormError] = useState("");
   const [showOverdueOnly, setShowOverdueOnly] = useState<boolean>(false);
   const [showRuleBanner, setShowRuleBanner] = useState<boolean>(() => {
-    return localStorage.getItem('cmc_hide_rule_banner') !== 'true';
+    return localStorage.getItem("cmc_hide_rule_banner") !== "true";
   });
 
   const handleDismissRuleBanner = () => {
     setShowRuleBanner(false);
-    localStorage.setItem('cmc_hide_rule_banner', 'true');
+    localStorage.setItem("cmc_hide_rule_banner", "true");
   };
 
   const handleShowRuleBanner = () => {
     setShowRuleBanner(true);
-    localStorage.removeItem('cmc_hide_rule_banner');
+    localStorage.removeItem("cmc_hide_rule_banner");
   };
 
   // --- BULK IMPORT MODAL STATE ---
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
-  const [importProductId, setImportProductId] = useState(products[0]?.id || 'prod-01');
+  const [importProductId, setImportProductId] = useState(
+    products[0]?.id || "prod-01",
+  );
   const [importSampleLoaded, setImportSampleLoaded] = useState(false);
-  const [importPreviewList, setImportPreviewList] = useState<Array<{
-    cedula: string;
-    nombres: string;
-    apellidos: string;
-    precioNominal: number;
-    precioAcordado: number;
-    observaciones?: string;
-    isExistingClient: boolean;
-    hasError: boolean;
-    errorMsg?: string;
-  }>>([]);
+  const [importPreviewList, setImportPreviewList] = useState<
+    Array<{
+      cedula: string;
+      nombres: string;
+      apellidos: string;
+      precioNominal: number;
+      precioAcordado: number;
+      observaciones?: string;
+      isExistingClient: boolean;
+      hasError: boolean;
+      errorMsg?: string;
+    }>
+  >([]);
 
   // --- INLINE PAYMENT REGISTRATION MODAL STATE ---
   const [isPayModalOpen, setIsPayModalOpen] = useState(false);
   const [debtToPay, setDebtToPay] = useState<Debt | null>(null);
   // For top-level payment registration without pre-selected debt
-  const [payModalClientId, setPayModalClientId] = useState('');
-  const [payModalClientSearch, setPayModalClientSearch] = useState('');
-  const [payModalDebtId, setPayModalDebtId] = useState('');
+  const [payModalClientId, setPayModalClientId] = useState("");
+  const [payModalClientSearch, setPayModalClientSearch] = useState("");
+  const [payModalDebtId, setPayModalDebtId] = useState("");
 
-  const [payAmount, setPayAmount] = useState<string>('');
-  const [payDate, setPayDate] = useState<string>(new Date().toISOString().slice(0, 10));
-  const [payMethod, setPayMethod] = useState<Payment['metodo']>('transferencia');
-  const [payBank, setPayBank] = useState<string>('Banco Pichincha');
-  const [payTxNumber, setPayTxNumber] = useState<string>('');
-  const [payRef, setPayRef] = useState<string>('');
-  const [payNotes, setPayNotes] = useState<string>('');
-  const [payError, setPayError] = useState<string>('');
-  const [paySuccessMsg, setPaySuccessMsg] = useState<string>('');
+  const [payAmount, setPayAmount] = useState<string>("");
+  const [payDate, setPayDate] = useState<string>(
+    new Date().toISOString().slice(0, 10),
+  );
+  const [payMethod, setPayMethod] =
+    useState<Payment["metodo"]>("transferencia");
+  const [payBank, setPayBank] = useState<string>("Banco Pichincha");
+  const [payTxNumber, setPayTxNumber] = useState<string>("");
+  const [payRef, setPayRef] = useState<string>("");
+  const [payNotes, setPayNotes] = useState<string>("");
+  const [payError, setPayError] = useState<string>("");
+  const [paySuccessMsg, setPaySuccessMsg] = useState<string>("");
   const [isPayOcrScanning, setIsPayOcrScanning] = useState(false);
-  const [payOcrExtracted, setPayOcrExtracted] = useState<ExtractedData | null>(null);
-  const [payUploadedFileName, setPayUploadedFileName] = useState<string | null>(null);
+  const [payOcrExtracted, setPayOcrExtracted] = useState<ExtractedData | null>(
+    null,
+  );
+  const [payUploadedFileName, setPayUploadedFileName] = useState<string | null>(
+    null,
+  );
   const [payUploadedFile, setPayUploadedFile] = useState<File | null>(null);
-  const [payFilePreviewUrl, setPayFilePreviewUrl] = useState<string | null>(null);
+  const [payFilePreviewUrl, setPayFilePreviewUrl] = useState<string | null>(
+    null,
+  );
 
   // --- PAYMENT HISTORY MODAL STATE ---
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
@@ -428,12 +480,12 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
 
   // --- CANCEL PAYMENT MODAL STATE ---
   const [paymentToCancel, setPaymentToCancel] = useState<Payment | null>(null);
-  const [cancelReason, setCancelReason] = useState<string>('');
-  const [cancelError, setCancelError] = useState<string>('');
+  const [cancelReason, setCancelReason] = useState<string>("");
+  const [cancelError, setCancelError] = useState<string>("");
 
-  const canCreate = hasPermission('deudas', 'crear');
-  const canPay = hasPermission('pagos', 'crear');
-  const canApprove = hasPermission('pagos', 'aprobar');
+  const canCreate = hasPermission("deudas", "crear");
+  const canPay = hasPermission("pagos", "crear");
+  const canApprove = hasPermission("pagos", "aprobar");
 
   // Trigger auto-open if preselectedDebtId changes
   useEffect(() => {
@@ -443,6 +495,9 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
         handleOpenPayModal(found);
       }
     }
+    // Solo debe reabrirse cuando cambia la deuda preseleccionada; incluir
+    // handleOpenPayModal (dependiente de getDebtFinancials) lo dispararía en cada render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preselectedDebtId, debts]);
 
   // Product autocomplete selection
@@ -462,7 +517,7 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
       nombre: productSearchText.trim(),
       descripcion: `Programa educativo creado para asociación directa`,
       precioNominal: nominal,
-      estado: 'activo',
+      estado: "activo",
     });
     setSelectedProductId(newProd.id);
     setPrecioNominal(newProd.precioNominal);
@@ -473,101 +528,141 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
   const todayStr = useMemo(() => new Date().toISOString().slice(0, 10), []);
   const today = useMemo(() => new Date(), []);
 
-  const getDebtDelayInfo = (debt: Debt) => {
-    const fin = getDebtFinancials(debt.id);
-    const saldo = fin?.saldoPendiente ?? debt.precioAcordado;
-    if (saldo <= 0.001 || debt.estado === 'pagada' || debt.estado === 'anulada') {
-      return { isOverdue: false, daysDelayed: 0, overdueReason: '', cuotaNumero: null };
-    }
-
-    const totalAbonado = fin?.validPaymentsTotal ?? 0;
-
-    // 0. Si tiene fecha de compromiso de pago estructurada:
-    if (debt.fechaCompromisoPago) {
-      if (debt.fechaCompromisoPago < todayStr) {
-        const compDate = new Date(debt.fechaCompromisoPago);
-        const diffTime = Math.max(0, today.getTime() - compDate.getTime());
-        const daysDelayed = Math.max(1, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
+  const getDebtDelayInfo = useCallback(
+    (debt: Debt) => {
+      const fin = getDebtFinancials(debt.id);
+      const saldo = fin?.saldoPendiente ?? debt.precioAcordado;
+      if (
+        saldo <= 0.001 ||
+        debt.estado === "pagada" ||
+        debt.estado === "anulada"
+      ) {
         return {
-          isOverdue: true,
-          daysDelayed: debt.diasMora ? Math.max(debt.diasMora, daysDelayed) : daysDelayed,
-          overdueReason: `Compromiso de pago vencido (${debt.fechaCompromisoPago})`,
-          vencimiento: debt.fechaCompromisoPago,
+          isOverdue: false,
+          daysDelayed: 0,
+          overdueReason: "",
           cuotaNumero: null,
         };
       }
-    }
 
-    // 0.1 Si tiene días de mora explícitos:
-    if (debt.diasMora && debt.diasMora > 0) {
-      return {
-        isOverdue: true,
-        daysDelayed: debt.diasMora,
-        overdueReason: `Mora acumulada: ${debt.diasMora} días`,
-        vencimiento: debt.fechaAdquisicion,
-        cuotaNumero: null,
-      };
-    }
+      const totalAbonado = fin?.validPaymentsTotal ?? 0;
 
-    // 1. Si la deuda tiene cuotas configuradas:
-    if (debt.cuotas && debt.cuotas.length > 0) {
-      let acumuladoEsperado = 0;
-      for (const cuota of debt.cuotas) {
-        acumuladoEsperado += cuota.monto;
-        // Si la cuota ya venció y el total abonado no la cubre completamente
-        if (cuota.fechaVencimiento < todayStr && totalAbonado < acumuladoEsperado - 0.01) {
-          const dueDate = new Date(cuota.fechaVencimiento);
-          const diffTime = Math.max(0, today.getTime() - dueDate.getTime());
-          const daysDelayed = Math.max(1, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
+      // 0. Si tiene fecha de compromiso de pago estructurada:
+      if (debt.fechaCompromisoPago) {
+        if (debt.fechaCompromisoPago < todayStr) {
+          const compDate = new Date(debt.fechaCompromisoPago);
+          const diffTime = Math.max(0, today.getTime() - compDate.getTime());
+          const daysDelayed = Math.max(
+            1,
+            Math.floor(diffTime / (1000 * 60 * 60 * 24)),
+          );
           return {
             isOverdue: true,
-            daysDelayed,
-            overdueReason: `Cuota #${cuota.numero} ($${cuota.monto.toFixed(2)}) venció el ${cuota.fechaVencimiento}`,
-            vencimiento: cuota.fechaVencimiento,
-            cuotaNumero: cuota.numero,
-          };
-        }
-      }
-    }
-
-    // 2. Si tiene día de corte mensual asignado:
-    if (debt.diaCorte) {
-      const currentDay = today.getDate();
-      const acqDate = new Date(debt.fechaAdquisicion);
-      const isPastMonth =
-        today.getFullYear() > acqDate.getFullYear() ||
-        (today.getFullYear() === acqDate.getFullYear() && today.getMonth() > acqDate.getMonth());
-
-      if (isPastMonth || currentDay > debt.diaCorte) {
-        const cutDate = new Date(today.getFullYear(), today.getMonth(), debt.diaCorte);
-        if (today > cutDate) {
-          const daysDelayed = Math.max(1, Math.floor((today.getTime() - cutDate.getTime()) / (1000 * 60 * 60 * 24)));
-          return {
-            isOverdue: true,
-            daysDelayed,
-            overdueReason: `Corte mensual (Día ${debt.diaCorte}) superado con saldo impago`,
-            vencimiento: cutDate.toISOString().slice(0, 10),
+            daysDelayed: debt.diasMora
+              ? Math.max(debt.diasMora, daysDelayed)
+              : daysDelayed,
+            overdueReason: `Compromiso de pago vencido (${debt.fechaCompromisoPago})`,
+            vencimiento: debt.fechaCompromisoPago,
             cuotaNumero: null,
           };
         }
       }
-    }
 
-    // 3. Deuda estándar de contado sin pagar tras 30 días:
-    const acq = new Date(debt.fechaAdquisicion);
-    const daysSinceAcq = Math.floor((today.getTime() - acq.getTime()) / (1000 * 60 * 60 * 24));
-    if (daysSinceAcq > 30) {
+      // 0.1 Si tiene días de mora explícitos:
+      if (debt.diasMora && debt.diasMora > 0) {
+        return {
+          isOverdue: true,
+          daysDelayed: debt.diasMora,
+          overdueReason: `Mora acumulada: ${debt.diasMora} días`,
+          vencimiento: debt.fechaAdquisicion,
+          cuotaNumero: null,
+        };
+      }
+
+      // 1. Si la deuda tiene cuotas configuradas:
+      if (debt.cuotas && debt.cuotas.length > 0) {
+        let acumuladoEsperado = 0;
+        for (const cuota of debt.cuotas) {
+          acumuladoEsperado += cuota.monto;
+          // Si la cuota ya venció y el total abonado no la cubre completamente
+          if (
+            cuota.fechaVencimiento < todayStr &&
+            totalAbonado < acumuladoEsperado - 0.01
+          ) {
+            const dueDate = new Date(cuota.fechaVencimiento);
+            const diffTime = Math.max(0, today.getTime() - dueDate.getTime());
+            const daysDelayed = Math.max(
+              1,
+              Math.floor(diffTime / (1000 * 60 * 60 * 24)),
+            );
+            return {
+              isOverdue: true,
+              daysDelayed,
+              overdueReason: `Cuota #${cuota.numero} ($${cuota.monto.toFixed(2)}) venció el ${cuota.fechaVencimiento}`,
+              vencimiento: cuota.fechaVencimiento,
+              cuotaNumero: cuota.numero,
+            };
+          }
+        }
+      }
+
+      // 2. Si tiene día de corte mensual asignado:
+      if (debt.diaCorte) {
+        const currentDay = today.getDate();
+        const acqDate = new Date(debt.fechaAdquisicion);
+        const isPastMonth =
+          today.getFullYear() > acqDate.getFullYear() ||
+          (today.getFullYear() === acqDate.getFullYear() &&
+            today.getMonth() > acqDate.getMonth());
+
+        if (isPastMonth || currentDay > debt.diaCorte) {
+          const cutDate = new Date(
+            today.getFullYear(),
+            today.getMonth(),
+            debt.diaCorte,
+          );
+          if (today > cutDate) {
+            const daysDelayed = Math.max(
+              1,
+              Math.floor(
+                (today.getTime() - cutDate.getTime()) / (1000 * 60 * 60 * 24),
+              ),
+            );
+            return {
+              isOverdue: true,
+              daysDelayed,
+              overdueReason: `Corte mensual (Día ${debt.diaCorte}) superado con saldo impago`,
+              vencimiento: cutDate.toISOString().slice(0, 10),
+              cuotaNumero: null,
+            };
+          }
+        }
+      }
+
+      // 3. Deuda estándar de contado sin pagar tras 30 días:
+      const acq = new Date(debt.fechaAdquisicion);
+      const daysSinceAcq = Math.floor(
+        (today.getTime() - acq.getTime()) / (1000 * 60 * 60 * 24),
+      );
+      if (daysSinceAcq > 30) {
+        return {
+          isOverdue: true,
+          daysDelayed: daysSinceAcq - 30,
+          overdueReason: `Pago de contado pendiente por más de 30 días`,
+          vencimiento: debt.fechaAdquisicion,
+          cuotaNumero: null,
+        };
+      }
+
       return {
-        isOverdue: true,
-        daysDelayed: daysSinceAcq - 30,
-        overdueReason: `Pago de contado pendiente por más de 30 días`,
-        vencimiento: debt.fechaAdquisicion,
+        isOverdue: false,
+        daysDelayed: 0,
+        overdueReason: "",
         cuotaNumero: null,
       };
-    }
-
-    return { isOverdue: false, daysDelayed: 0, overdueReason: '', cuotaNumero: null };
-  };
+    },
+    [getDebtFinancials, todayStr, today],
+  );
 
   // Listado de todas las deudas retrasadas para la sección de alertas
   const overdueDebtsList = useMemo(() => {
@@ -575,7 +670,7 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
       .map((d) => ({ debt: d, delay: getDebtDelayInfo(d) }))
       .filter((item) => item.delay.isOverdue)
       .sort((a, b) => b.delay.daysDelayed - a.delay.daysDelayed);
-  }, [debts, todayStr, today, payments]);
+  }, [debts, getDebtDelayInfo]);
 
   const totalOverdueBalance = useMemo(() => {
     return overdueDebtsList.reduce((sum, item) => {
@@ -586,7 +681,7 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
 
   const totalPortfolioBalance = useMemo(() => {
     return debts
-      .filter((d) => d.estado !== 'anulada')
+      .filter((d) => d.estado !== "anulada")
       .reduce((sum, d) => {
         const fin = getDebtFinancials(d.id);
         return sum + (fin?.saldoPendiente || 0);
@@ -595,7 +690,10 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
 
   const overduePercentage = useMemo(() => {
     if (totalPortfolioBalance <= 0) return 0;
-    return Math.min(100, Math.round((totalOverdueBalance / totalPortfolioBalance) * 100));
+    return Math.min(
+      100,
+      Math.round((totalOverdueBalance / totalPortfolioBalance) * 100),
+    );
   }, [totalOverdueBalance, totalPortfolioBalance]);
 
   // Conteo dinámico para las 4 pestañas de estado de deudas
@@ -606,17 +704,21 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
     let conciliados = 0;
 
     debts.forEach((debt) => {
-      if (debt.estado === 'anulada') return;
+      if (debt.estado === "anulada") return;
       const fin = getDebtFinancials(debt.id);
-      const isPaid = (fin?.saldoPendiente || 0) <= 0.001 || debt.estado === 'pagada';
+      const isPaid =
+        (fin?.saldoPendiente || 0) <= 0.001 || debt.estado === "pagada";
       const delay = getDebtDelayInfo(debt);
       const hasPendingPayment = payments.some(
         (p) =>
           p.deudaId === debt.id &&
-          p.estadoRegistro !== 'anulado' &&
-          (p.estadoConciliacion === 'pendiente' || p.estadoConciliacion === 'revision_manual' || p.estadoConciliacion === 'con_diferencias')
+          p.estadoRegistro !== "anulado" &&
+          (p.estadoConciliacion === "pendiente" ||
+            p.estadoConciliacion === "revision_manual" ||
+            p.estadoConciliacion === "con_diferencias"),
       );
-      const isEnComp = debt.estado === 'en_comprobacion' || (hasPendingPayment && !isPaid);
+      const isEnComp =
+        debt.estado === "en_comprobacion" || (hasPendingPayment && !isPaid);
 
       if (isPaid) {
         conciliados++;
@@ -640,7 +742,7 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
       en_comprobacion: enComprobacion,
       conciliados,
     };
-  }, [debts, payments, todayStr, today, getDebtFinancials]);
+  }, [debts, payments, getDebtFinancials, getDebtDelayInfo]);
 
   // --- FILTERED DEBTS ---
   const filteredDebts = useMemo(() => {
@@ -650,42 +752,61 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
 
       const matchesSearch =
         client?.nombres.toLowerCase().includes(debtSearchQuery.toLowerCase()) ||
-        client?.apellidos.toLowerCase().includes(debtSearchQuery.toLowerCase()) ||
+        client?.apellidos
+          .toLowerCase()
+          .includes(debtSearchQuery.toLowerCase()) ||
         client?.cedula.toLowerCase().includes(debtSearchQuery.toLowerCase()) ||
         product?.nombre.toLowerCase().includes(debtSearchQuery.toLowerCase());
 
-      const matchesProduct = productFilter === 'all' || debt.productoId === productFilter;
-      const matchesStatus = statusFilter === 'all' || debt.estado === statusFilter;
+      const matchesProduct =
+        productFilter === "all" || debt.productoId === productFilter;
+      const matchesStatus =
+        statusFilter === "all" || debt.estado === statusFilter;
 
       const debtMethod =
-        debt.metodoPago || payments.find((p) => p.deudaId === debt.id)?.metodo || 'transferencia';
-      const matchesMethod = debtMethodFilter === 'all' || debtMethod === debtMethodFilter;
+        debt.metodoPago ||
+        payments.find((p) => p.deudaId === debt.id)?.metodo ||
+        "transferencia";
+      const matchesMethod =
+        debtMethodFilter === "all" || debtMethod === debtMethodFilter;
 
       const delay = getDebtDelayInfo(debt);
       const fin = getDebtFinancials(debt.id);
-      const isPaid = (fin?.saldoPendiente || 0) <= 0.001 || debt.estado === 'pagada';
+      const isPaid =
+        (fin?.saldoPendiente || 0) <= 0.001 || debt.estado === "pagada";
       const hasPendingPayment = payments.some(
         (p) =>
           p.deudaId === debt.id &&
-          p.estadoRegistro !== 'anulado' &&
-          (p.estadoConciliacion === 'pendiente' || p.estadoConciliacion === 'revision_manual' || p.estadoConciliacion === 'con_diferencias')
+          p.estadoRegistro !== "anulado" &&
+          (p.estadoConciliacion === "pendiente" ||
+            p.estadoConciliacion === "revision_manual" ||
+            p.estadoConciliacion === "con_diferencias"),
       );
-      const isEnComp = debt.estado === 'en_comprobacion' || (hasPendingPayment && !isPaid);
+      const isEnComp =
+        debt.estado === "en_comprobacion" || (hasPendingPayment && !isPaid);
 
       let matchesTab = true;
-      if (debtStatusTab === 'al_dia') {
-        matchesTab = !isPaid && debt.estado !== 'anulada' && !isEnComp && !delay.isOverdue;
-      } else if (debtStatusTab === 'vencidos') {
-        matchesTab = !isPaid && debt.estado !== 'anulada' && delay.isOverdue;
-      } else if (debtStatusTab === 'en_comprobacion') {
-        matchesTab = isEnComp && debt.estado !== 'anulada';
-      } else if (debtStatusTab === 'conciliados') {
-        matchesTab = isPaid && debt.estado !== 'anulada';
+      if (debtStatusTab === "al_dia") {
+        matchesTab =
+          !isPaid && debt.estado !== "anulada" && !isEnComp && !delay.isOverdue;
+      } else if (debtStatusTab === "vencidos") {
+        matchesTab = !isPaid && debt.estado !== "anulada" && delay.isOverdue;
+      } else if (debtStatusTab === "en_comprobacion") {
+        matchesTab = isEnComp && debt.estado !== "anulada";
+      } else if (debtStatusTab === "conciliados") {
+        matchesTab = isPaid && debt.estado !== "anulada";
       }
 
       const matchesOverdue = !showOverdueOnly || delay.isOverdue;
 
-      return matchesSearch && matchesProduct && matchesStatus && matchesMethod && matchesTab && matchesOverdue;
+      return (
+        matchesSearch &&
+        matchesProduct &&
+        matchesStatus &&
+        matchesMethod &&
+        matchesTab &&
+        matchesOverdue
+      );
     });
   }, [
     debts,
@@ -698,9 +819,8 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
     debtMethodFilter,
     debtStatusTab,
     showOverdueOnly,
-    todayStr,
-    today,
     getDebtFinancials,
+    getDebtDelayInfo,
   ]);
 
   const debtsTotalPages = Math.ceil(filteredDebts.length / debtsPageSize) || 1;
@@ -714,24 +834,42 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
     return payments.filter((payment) => {
       const client = clients.find((c) => c.id === payment.clienteId);
       const matchesSearch =
-        client?.nombres.toLowerCase().includes(paymentSearchQuery.toLowerCase()) ||
-        client?.apellidos.toLowerCase().includes(paymentSearchQuery.toLowerCase()) ||
+        client?.nombres
+          .toLowerCase()
+          .includes(paymentSearchQuery.toLowerCase()) ||
+        client?.apellidos
+          .toLowerCase()
+          .includes(paymentSearchQuery.toLowerCase()) ||
         client?.cedula.includes(paymentSearchQuery) ||
-        payment.numeroTransaccion?.toLowerCase().includes(paymentSearchQuery.toLowerCase()) ||
-        payment.bancoOrigen?.toLowerCase().includes(paymentSearchQuery.toLowerCase());
+        payment.numeroTransaccion
+          ?.toLowerCase()
+          .includes(paymentSearchQuery.toLowerCase()) ||
+        payment.bancoOrigen
+          ?.toLowerCase()
+          .includes(paymentSearchQuery.toLowerCase());
 
       const matchesRec =
-        reconciliationFilter === 'all' || payment.estadoConciliacion === reconciliationFilter;
+        reconciliationFilter === "all" ||
+        payment.estadoConciliacion === reconciliationFilter;
       const matchesStatus =
-        paymentStatusFilter === 'all' || payment.estadoRegistro === paymentStatusFilter;
+        paymentStatusFilter === "all" ||
+        payment.estadoRegistro === paymentStatusFilter;
       const matchesMethod =
-        paymentMethodFilter === 'all' || payment.metodo === paymentMethodFilter;
+        paymentMethodFilter === "all" || payment.metodo === paymentMethodFilter;
 
       return matchesSearch && matchesRec && matchesStatus && matchesMethod;
     });
-  }, [payments, clients, paymentSearchQuery, reconciliationFilter, paymentStatusFilter, paymentMethodFilter]);
+  }, [
+    payments,
+    clients,
+    paymentSearchQuery,
+    reconciliationFilter,
+    paymentStatusFilter,
+    paymentMethodFilter,
+  ]);
 
-  const paymentsTotalPages = Math.ceil(filteredPayments.length / paymentsPageSize) || 1;
+  const paymentsTotalPages =
+    Math.ceil(filteredPayments.length / paymentsPageSize) || 1;
   const paginatedPayments = useMemo(() => {
     const startIndex = (paymentsCurrentPage - 1) * paymentsPageSize;
     return filteredPayments.slice(startIndex, startIndex + paymentsPageSize);
@@ -740,13 +878,9 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
   // Aggregate Metrics for Header Badges
   const validPaymentsTotalSum = useMemo(() => {
     return payments
-      .filter((p) => p.estadoRegistro !== 'anulado')
+      .filter((p) => p.estadoRegistro !== "anulado")
       .reduce((sum, p) => sum + p.monto, 0);
   }, [payments]);
-
-  const pendingDebtsCount = useMemo(() => {
-    return debts.filter((d) => d.estado !== 'pagada' && d.estado !== 'anulada').length;
-  }, [debts]);
 
   // Search candidates for creating debt
   const clientCandidates = useMemo(() => {
@@ -756,7 +890,7 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
       (c) =>
         c.nombres.toLowerCase().includes(q) ||
         c.apellidos.toLowerCase().includes(q) ||
-        c.cedula.includes(q)
+        c.cedula.includes(q),
     );
   }, [clients, clientSearchText]);
 
@@ -774,40 +908,42 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
       (c) =>
         c.nombres.toLowerCase().includes(q) ||
         c.apellidos.toLowerCase().includes(q) ||
-        c.cedula.includes(q)
+        c.cedula.includes(q),
     );
   }, [clients, payModalClientSearch]);
 
   const debtsForSelectedPayClient = useMemo(() => {
     if (!payModalClientId) return [];
-    return debts.filter((d) => d.clienteId === payModalClientId && d.estado !== 'anulada');
+    return debts.filter(
+      (d) => d.clienteId === payModalClientId && d.estado !== "anulada",
+    );
   }, [debts, payModalClientId]);
 
   // --- ACTIONS ---
   const handleOpenCreateModal = () => {
-    setSelectedClientId('');
-    setClientSearchText('');
-    setSelectedProductId('');
-    setProductSearchText('');
+    setSelectedClientId("");
+    setClientSearchText("");
+    setSelectedProductId("");
+    setProductSearchText("");
     setPrecioNominal(products[0]?.precioNominal || 890);
     setPrecioAcordado((products[0]?.precioNominal || 890).toString());
     setSaleFechaAdquisicion(new Date().toISOString().slice(0, 10));
-    setSaleFechaCompromisoPago('');
+    setSaleFechaCompromisoPago("");
     setSaleRequiresFinancing(false);
     setSalePlazoMeses(3);
     setSaleDiaCorte(15);
-    setSalePaymentMethod('transferencia');
-    setSaleBankOrEntity('Banco Pichincha');
+    setSalePaymentMethod("transferencia");
+    setSaleBankOrEntity("Banco Pichincha");
     setSaleRegisterInitialPayment(false);
-    setSaleInitialPayAmount('');
-    setSaleInitialTxNumber('');
+    setSaleInitialPayAmount("");
+    setSaleInitialTxNumber("");
     setSaleVoucherFileName(null);
     setSaleVoucherFile(null);
     setSaleVoucherPreviewUrl(null);
     setIsSaleOcrScanning(false);
     setSaleOcrExtracted(null);
-    setObservaciones('');
-    setFormError('');
+    setObservaciones("");
+    setFormError("");
     setIsCreateModalOpen(true);
   };
 
@@ -817,14 +953,16 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
     setDebtToPay(debt);
     setPayModalClientId(debt.clienteId);
     setPayModalDebtId(debt.id);
-    setPayAmount(remaining > 0 ? remaining.toFixed(2) : debt.precioAcordado.toFixed(2));
+    setPayAmount(
+      remaining > 0 ? remaining.toFixed(2) : debt.precioAcordado.toFixed(2),
+    );
     setPayDate(new Date().toISOString().slice(0, 10));
-    setPayMethod('transferencia');
-    setPayBank('Banco Pichincha');
-    setPayTxNumber('');
+    setPayMethod("transferencia");
+    setPayBank("Banco Pichincha");
+    setPayTxNumber("");
     setPayRef(`Abono a deuda ${debt.id}`);
-    setPayNotes('');
-    setPayError('');
+    setPayNotes("");
+    setPayError("");
     setPayOcrExtracted(null);
     setPayUploadedFileName(null);
     setPayUploadedFile(null);
@@ -832,37 +970,37 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
     setIsPayModalOpen(true);
   };
 
-  const handlePayMethodChange = (method: Payment['metodo']) => {
+  const handlePayMethodChange = (method: Payment["metodo"]) => {
     setPayMethod(method);
-    if (method === 'efectivo') {
-      setPayBank('Caja Principal');
-    } else if (method === 'tarjeta') {
-      setPayBank('Visa (Datafast)');
-    } else if (method === 'transferencia') {
-      setPayBank('Banco Pichincha');
-    } else if (method === 'deposito') {
-      setPayBank('Banco Pichincha');
+    if (method === "efectivo") {
+      setPayBank("Caja Principal");
+    } else if (method === "tarjeta") {
+      setPayBank("Visa (Datafast)");
+    } else if (method === "transferencia") {
+      setPayBank("Banco Pichincha");
+    } else if (method === "deposito") {
+      setPayBank("Banco Pichincha");
     }
   };
 
   const handleOpenTopLevelPayModal = () => {
     setDebtToPay(null);
-    setPayModalClientId(clients[0]?.id || '');
-    setPayModalClientSearch('');
+    setPayModalClientId(clients[0]?.id || "");
+    setPayModalClientSearch("");
     const firstClientDebts = debts.filter(
-      (d) => d.clienteId === (clients[0]?.id || '') && d.estado !== 'anulada'
+      (d) => d.clienteId === (clients[0]?.id || "") && d.estado !== "anulada",
     );
     const firstDebt = firstClientDebts[0];
-    setPayModalDebtId(firstDebt?.id || '');
+    setPayModalDebtId(firstDebt?.id || "");
     const fin = firstDebt ? getDebtFinancials(firstDebt.id) : null;
-    setPayAmount(fin ? fin.saldoPendiente.toFixed(2) : '150.00');
+    setPayAmount(fin ? fin.saldoPendiente.toFixed(2) : "150.00");
     setPayDate(new Date().toISOString().slice(0, 10));
-    setPayMethod('transferencia');
-    setPayBank('Banco Pichincha');
-    setPayTxNumber('');
-    setPayRef('Abono educativo cuota directa');
-    setPayNotes('');
-    setPayError('');
+    setPayMethod("transferencia");
+    setPayBank("Banco Pichincha");
+    setPayTxNumber("");
+    setPayRef("Abono educativo cuota directa");
+    setPayNotes("");
+    setPayError("");
     setPayOcrExtracted(null);
     setPayUploadedFileName(null);
     setPayUploadedFile(null);
@@ -870,14 +1008,16 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
     setIsPayModalOpen(true);
   };
 
-  const handleVoucherFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleVoucherFileUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     setPayUploadedFile(file);
     setPayUploadedFileName(file.name);
 
-    if (file.type.startsWith('image/')) {
+    if (file.type.startsWith("image/")) {
       const reader = new FileReader();
       reader.onload = (ev) => {
         setPayFilePreviewUrl(ev.target?.result as string);
@@ -888,15 +1028,15 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
     }
 
     // Escaneo automatico con Amazon Textract si es transferencia o deposito
-    if (payMethod !== 'transferencia' && payMethod !== 'deposito') {
-      setPayMethod('transferencia');
+    if (payMethod !== "transferencia" && payMethod !== "deposito") {
+      setPayMethod("transferencia");
     }
 
     setIsPayOcrScanning(true);
-    setPayError('');
+    setPayError("");
     setPayOcrExtracted(null);
     try {
-      const res = await api.analyzeDocument(file, 'TRANSFER');
+      const res = await api.analyzeDocument(file, "TRANSFER");
       if (res?.extracted) {
         const extractedAmt =
           res.extracted.amount !== undefined && res.extracted.amount !== null
@@ -914,10 +1054,11 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
         }
         if (res.extracted.bank) {
           const b = res.extracted.bank.toUpperCase();
-          if (b.includes('PICHINCHA')) setPayBank('Banco Pichincha');
-          else if (b.includes('GUAYAQUIL')) setPayBank('Banco Guayaquil');
-          else if (b.includes('PRODUBANCO')) setPayBank('Produbanco');
-          else if (b.includes('INTERNACIONAL')) setPayBank('Banco Internacional');
+          if (b.includes("PICHINCHA")) setPayBank("Banco Pichincha");
+          else if (b.includes("GUAYAQUIL")) setPayBank("Banco Guayaquil");
+          else if (b.includes("PRODUBANCO")) setPayBank("Produbanco");
+          else if (b.includes("INTERNACIONAL"))
+            setPayBank("Banco Internacional");
           else setPayBank(res.extracted.bank);
         }
 
@@ -925,7 +1066,9 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
         if (!debtToPay) {
           let matchedClient = null;
           if (res.suggestions?.payer?.selectedId) {
-            matchedClient = clients.find((c) => c.id === res.suggestions?.payer?.selectedId);
+            matchedClient = clients.find(
+              (c) => c.id === res.suggestions?.payer?.selectedId,
+            );
           }
           if (!matchedClient && res.extracted.payerName) {
             const cedMatch = res.extracted.payerName.match(/\b\d{10}\b/);
@@ -935,8 +1078,12 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
           }
           if (matchedClient) {
             setPayModalClientId(matchedClient.id);
-            setPayModalClientSearch(`${matchedClient.nombres} ${matchedClient.apellidos} (${matchedClient.cedula})`);
-            const clientDebts = debts.filter((d) => d.clienteId === matchedClient.id && d.estado !== 'anulada');
+            setPayModalClientSearch(
+              `${matchedClient.nombres} ${matchedClient.apellidos} (${matchedClient.cedula})`,
+            );
+            const clientDebts = debts.filter(
+              (d) => d.clienteId === matchedClient.id && d.estado !== "anulada",
+            );
             if (clientDebts.length > 0) {
               setPayModalDebtId(clientDebts[0].id);
             }
@@ -944,46 +1091,63 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
         }
 
         if (res.suggestions?.duplicatePaymentDetected) {
-          setPayError('Aviso: Este comprobante ya ha sido registrado previamente.');
+          setPayError(
+            "Aviso: Este comprobante ya ha sido registrado previamente.",
+          );
         }
-        setPayOcrExtracted(res.extracted as any);
+        setPayOcrExtracted(res.extracted as ExtractedData);
       }
-    } catch (err: any) {
-      console.warn('Textract OCR:', err);
+    } catch (err) {
+      console.warn("Textract OCR:", err);
       setPayOcrExtracted(null);
-      const isAuth = String(err?.message || '').toLowerCase().includes('unauthorized') || String(err?.message || '').includes('401');
+      const isAuth =
+        String(err?.message || "")
+          .toLowerCase()
+          .includes("unauthorized") ||
+        String(err?.message || "").includes("401");
       if (isAuth) {
-        setPayError('Aviso del servicio OCR: Autenticación requerida. Ingrese los datos del comprobante manualmente.');
+        setPayError(
+          "Aviso del servicio OCR: Autenticación requerida. Ingrese los datos del comprobante manualmente.",
+        );
       } else {
-        setPayError(err?.message || 'No se pudo leer el comprobante automáticamente. Puede ingresar los datos manualmente.');
+        setPayError(
+          err?.message ||
+            "No se pudo leer el comprobante automáticamente. Puede ingresar los datos manualmente.",
+        );
       }
     } finally {
       setIsPayOcrScanning(false);
     }
 
-    e.target.value = '';
+    e.target.value = "";
   };
 
   const handleQuickClientSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setQuickClientError('');
+    setQuickClientError("");
 
     const cedula = quickClient.cedula.trim();
     const cedulaVal = validateEcuadorianCedula(cedula);
     if (!cedulaVal.isValid) {
-      setQuickClientError(cedulaVal.error || 'La cédula ingresada no es válida.');
+      setQuickClientError(
+        cedulaVal.error || "La cédula ingresada no es válida.",
+      );
       return;
     }
 
     const nombres = quickClient.nombres.trim();
     if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]{2,}$/.test(nombres)) {
-      setQuickClientError('Los nombres solo deben contener letras (mínimo 2 caracteres).');
+      setQuickClientError(
+        "Los nombres solo deben contener letras (mínimo 2 caracteres).",
+      );
       return;
     }
 
     const apellidos = quickClient.apellidos.trim();
     if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]{2,}$/.test(apellidos)) {
-      setQuickClientError('Los apellidos solo deben contener letras (mínimo 2 caracteres).');
+      setQuickClientError(
+        "Los apellidos solo deben contener letras (mínimo 2 caracteres).",
+      );
       return;
     }
 
@@ -991,19 +1155,23 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
     if (telefono) {
       const phoneVal = validateEcuadorianPhone(telefono);
       if (!phoneVal.isValid) {
-        setQuickClientError(phoneVal.error || 'Número de teléfono inválido.');
+        setQuickClientError(phoneVal.error || "Número de teléfono inválido.");
         return;
       }
     }
 
     const correo = quickClient.correo.trim();
     if (correo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
-      setQuickClientError('Ingrese un formato de correo electrónico válido.');
+      setQuickClientError("Ingrese un formato de correo electrónico válido.");
       return;
     }
 
-    if (clients.some((c) => c.cedula.toLowerCase().trim() === cedula.toLowerCase())) {
-      setQuickClientError('Ya existe un cliente con esa cédula.');
+    if (
+      clients.some(
+        (c) => c.cedula.toLowerCase().trim() === cedula.toLowerCase(),
+      )
+    ) {
+      setQuickClientError("Ya existe un cliente con esa cédula.");
       return;
     }
 
@@ -1014,26 +1182,36 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
         apellidos: apellidos,
         telefono: quickClient.telefono.trim(),
         correo: correo,
-        estado: 'activo',
-        notas: '',
+        estado: "activo",
+        notas: "",
       });
       setSelectedClientId(created.id);
-      setClientSearchText(`${created.nombres} ${created.apellidos} (${created.cedula})`);
+      setClientSearchText(
+        `${created.nombres} ${created.apellidos} (${created.cedula})`,
+      );
       setIsQuickClientOpen(false);
-      setQuickClient({ cedula: '', nombres: '', apellidos: '', telefono: '', correo: '' });
-    } catch (err: any) {
-      setQuickClientError(err.message || 'Error al registrar cliente');
+      setQuickClient({
+        cedula: "",
+        nombres: "",
+        apellidos: "",
+        telefono: "",
+        correo: "",
+      });
+    } catch (err) {
+      setQuickClientError(err.message || "Error al registrar cliente");
     }
   };
 
-  const handleSaleVoucherUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleSaleVoucherUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     setSaleVoucherFile(file);
     setSaleVoucherFileName(file.name);
 
-    if (file.type.startsWith('image/')) {
+    if (file.type.startsWith("image/")) {
       const reader = new FileReader();
       reader.onload = (ev) => {
         setSaleVoucherPreviewUrl(ev.target?.result as string);
@@ -1043,14 +1221,17 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
       setSaleVoucherPreviewUrl(null);
     }
 
-    if (salePaymentMethod !== 'transferencia' && salePaymentMethod !== 'deposito') {
-      setSalePaymentMethod('transferencia');
+    if (
+      salePaymentMethod !== "transferencia" &&
+      salePaymentMethod !== "deposito"
+    ) {
+      setSalePaymentMethod("transferencia");
     }
 
     setIsSaleOcrScanning(true);
     setSaleOcrExtracted(null);
     try {
-      const res = await api.analyzeDocument(file, 'TRANSFER');
+      const res = await api.analyzeDocument(file, "TRANSFER");
       if (res?.extracted) {
         const extractedAmt =
           res.extracted.amount !== undefined && res.extracted.amount !== null
@@ -1064,10 +1245,12 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
         }
         if (res.extracted.bank) {
           const b = res.extracted.bank.toUpperCase();
-          if (b.includes('PICHINCHA')) setSaleBankOrEntity('Banco Pichincha');
-          else if (b.includes('GUAYAQUIL')) setSaleBankOrEntity('Banco Guayaquil');
-          else if (b.includes('PRODUBANCO')) setSaleBankOrEntity('Produbanco');
-          else if (b.includes('INTERNACIONAL')) setSaleBankOrEntity('Banco Internacional');
+          if (b.includes("PICHINCHA")) setSaleBankOrEntity("Banco Pichincha");
+          else if (b.includes("GUAYAQUIL"))
+            setSaleBankOrEntity("Banco Guayaquil");
+          else if (b.includes("PRODUBANCO")) setSaleBankOrEntity("Produbanco");
+          else if (b.includes("INTERNACIONAL"))
+            setSaleBankOrEntity("Banco Internacional");
           else setSaleBankOrEntity(res.extracted.bank);
         }
         if (res.extracted.date) {
@@ -1078,7 +1261,9 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
         if (!selectedClientId) {
           let matchedClient = null;
           if (res.suggestions?.payer?.selectedId) {
-            matchedClient = clients.find((c) => c.id === res.suggestions?.payer?.selectedId);
+            matchedClient = clients.find(
+              (c) => c.id === res.suggestions?.payer?.selectedId,
+            );
           }
           if (!matchedClient && res.extracted.payerName) {
             const cedMatch = res.extracted.payerName.match(/\b\d{10}\b/);
@@ -1088,36 +1273,39 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
           }
           if (matchedClient) {
             setSelectedClientId(matchedClient.id);
-            setClientSearchText(`${matchedClient.nombres} ${matchedClient.apellidos} (${matchedClient.cedula})`);
+            setClientSearchText(
+              `${matchedClient.nombres} ${matchedClient.apellidos} (${matchedClient.cedula})`,
+            );
           }
         }
 
-        setSaleOcrExtracted(res.extracted as any);
+        setSaleOcrExtracted(res.extracted as ExtractedData);
       }
-    } catch (err: any) {
-      console.warn('Textract OCR:', err);
+    } catch (err) {
+      console.warn("Textract OCR:", err);
       setSaleOcrExtracted(null);
     } finally {
       setIsSaleOcrScanning(false);
     }
 
-    e.target.value = '';
+    e.target.value = "";
   };
-
 
   const handleRegisterPaymentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setPayError('');
+    setPayError("");
 
     const targetDebt = debtToPay || debts.find((d) => d.id === payModalDebtId);
     if (!targetDebt) {
-      setPayError('Debe seleccionar una deuda o adquisición para aplicar el pago.');
+      setPayError(
+        "Debe seleccionar una deuda o adquisición para aplicar el pago.",
+      );
       return;
     }
 
     const montoVal = parseFloat(payAmount);
     if (isNaN(montoVal) || montoVal <= 0) {
-      setPayError('El monto del pago debe ser mayor a 0.');
+      setPayError("El monto del pago debe ser mayor a 0.");
       return;
     }
 
@@ -1125,7 +1313,9 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
     const saldo = fin?.saldoPendiente || targetDebt.precioAcordado;
 
     if (montoVal > saldo + 0.01) {
-      setPayError(`El monto ($${montoVal.toFixed(2)}) no puede exceder el saldo pendiente ($${saldo.toFixed(2)}).`);
+      setPayError(
+        `El monto ($${montoVal.toFixed(2)}) no puede exceder el saldo pendiente ($${saldo.toFixed(2)}).`,
+      );
       return;
     }
 
@@ -1145,18 +1335,18 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
         payUploadedFileName
           ? {
               nombreArchivo: payUploadedFileName,
-              tipoArchivo: payUploadedFile?.type || 'image/jpeg',
+              tipoArchivo: payUploadedFile?.type || "image/jpeg",
               archivoUrl: payFilePreviewUrl || undefined,
             }
           : undefined,
         targetDebt,
-        payUploadedFile || undefined
+        payUploadedFile || undefined,
       );
 
       logAudit(
-        'pagos',
-        'crear',
-        'pago',
+        "pagos",
+        "crear",
+        "pago",
         payment.id,
         undefined,
         {
@@ -1165,62 +1355,68 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
           metodo: payMethod,
           bancoOrigen: payBank,
           numeroTransaccion: payTxNumber,
-          estado: 'en_comprobacion',
+          estado: "en_comprobacion",
         },
-        `Pago manual de $${montoVal.toFixed(2)} registrado en estado En Comprobación`
+        `Pago manual de $${montoVal.toFixed(2)} registrado en estado En Comprobación`,
       );
 
-      setPaySuccessMsg(`Pago de $${montoVal.toFixed(2)} registrado en estado "En Comprobación" (pendiente de validación bancaria).`);
+      setPaySuccessMsg(
+        `Pago de $${montoVal.toFixed(2)} registrado en estado "En Comprobación" (pendiente de validación bancaria).`,
+      );
       setTimeout(() => {
         setIsPayModalOpen(false);
         setDebtToPay(null);
-        setPaySuccessMsg('');
+        setPaySuccessMsg("");
       }, 1000);
-    } catch (err: any) {
-      setPayError(err.message || 'Error al procesar el pago');
+    } catch (err) {
+      setPayError(err.message || "Error al procesar el pago");
     }
   };
 
   const handleCancelPaymentSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setCancelError('');
+    setCancelError("");
     if (!paymentToCancel) return;
     if (!cancelReason.trim() || cancelReason.trim().length < 5) {
-      setCancelError('Ingrese un motivo detallado (mínimo 5 caracteres) para auditoría.');
+      setCancelError(
+        "Ingrese un motivo detallado (mínimo 5 caracteres) para auditoría.",
+      );
       return;
     }
 
     cancelPayment(paymentToCancel.id, cancelReason.trim());
     setPaymentToCancel(null);
-    setCancelReason('');
+    setCancelReason("");
   };
 
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setFormError('');
+    setFormError("");
 
     if (!selectedClientId) {
-      setFormError('Debe seleccionar un alumno / cliente.');
+      setFormError("Debe seleccionar un alumno / cliente.");
       return;
     }
     if (!selectedProductId) {
-      setFormError('Debe seleccionar un programa o curso.');
+      setFormError("Debe seleccionar un programa o curso.");
       return;
     }
 
     const acordado = parseFloat(precioAcordado);
     if (isNaN(acordado) || acordado <= 0) {
-      setFormError('Ingrese un precio acordado válido mayor a 0.');
+      setFormError("Ingrese un precio acordado válido mayor a 0.");
       return;
     }
 
     // Generar cronograma de cuotas si el cliente acordó financiamiento / pagos diferidos
-    let cuotasGeneradas: Array<{
-      numero: number;
-      monto: number;
-      fechaVencimiento: string;
-      estado: 'pendiente' | 'pagada' | 'vencida';
-    }> | undefined = undefined;
+    let cuotasGeneradas:
+      | Array<{
+          numero: number;
+          monto: number;
+          fechaVencimiento: string;
+          estado: "pendiente" | "pagada" | "vencida";
+        }>
+      | undefined = undefined;
 
     let plazoGuardado: number | undefined = undefined;
     let diaCorteGuardado: number | undefined = undefined;
@@ -1229,18 +1425,25 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
       const meses = Math.max(1, salePlazoMeses || 1);
       const valorPorCuota = parseFloat((acordado / meses).toFixed(2));
       const diaCorteElegido = Math.min(30, Math.max(1, saleDiaCorte || 15));
-      
+
       const baseDate = new Date();
       cuotasGeneradas = [];
 
       for (let i = 1; i <= meses; i++) {
-        const dueDate = new Date(baseDate.getFullYear(), baseDate.getMonth() + i, diaCorteElegido);
+        const dueDate = new Date(
+          baseDate.getFullYear(),
+          baseDate.getMonth() + i,
+          diaCorteElegido,
+        );
         const fechaVenc = dueDate.toISOString().slice(0, 10);
         cuotasGeneradas.push({
           numero: i,
-          monto: i === meses ? parseFloat((acordado - valorPorCuota * (meses - 1)).toFixed(2)) : valorPorCuota,
+          monto:
+            i === meses
+              ? parseFloat((acordado - valorPorCuota * (meses - 1)).toFixed(2))
+              : valorPorCuota,
           fechaVencimiento: fechaVenc,
-          estado: 'pendiente',
+          estado: "pendiente",
         });
       }
 
@@ -1252,7 +1455,8 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
       const newDebt = await addDebt({
         clienteId: selectedClientId,
         productoId: selectedProductId,
-        fechaAdquisicion: saleFechaAdquisicion || new Date().toISOString().slice(0, 10),
+        fechaAdquisicion:
+          saleFechaAdquisicion || new Date().toISOString().slice(0, 10),
         fechaCompromisoPago: saleFechaCompromisoPago || undefined,
         precioNominalAplicado: precioNominal,
         precioAcordado: acordado,
@@ -1283,17 +1487,21 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
             saleVoucherFileName
               ? {
                   nombreArchivo: saleVoucherFileName,
-                  tipoArchivo: saleVoucherFile?.type || (/\.(png|jpe?g)$/i.test(saleVoucherFileName) ? 'image/jpeg' : 'application/pdf'),
+                  tipoArchivo:
+                    saleVoucherFile?.type ||
+                    (/\.(png|jpe?g)$/i.test(saleVoucherFileName)
+                      ? "image/jpeg"
+                      : "application/pdf"),
                   archivoUrl: saleVoucherPreviewUrl || undefined,
                 }
               : undefined,
             newDebt,
-            saleVoucherFile || undefined
+            saleVoucherFile || undefined,
           );
           logAudit(
-            'pagos',
-            'crear',
-            'pago',
+            "pagos",
+            "crear",
+            "pago",
             `pay-init-${newDebt.id}`,
             undefined,
             {
@@ -1301,30 +1509,32 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
               monto: finalInitAmount,
               metodo: salePaymentMethod,
             },
-            `Abono inicial de $${finalInitAmount.toFixed(2)} registrado al crear la venta en PostgreSQL`
+            `Abono inicial de $${finalInitAmount.toFixed(2)} registrado al crear la venta en PostgreSQL`,
           );
         }
       }
 
       setIsCreateModalOpen(false);
-      setSelectedClientId('');
-      setClientSearchText('');
-      setSelectedProductId('');
-      setProductSearchText('');
-      setPrecioAcordado('');
+      setSelectedClientId("");
+      setClientSearchText("");
+      setSelectedProductId("");
+      setProductSearchText("");
+      setPrecioAcordado("");
       setSaleFechaAdquisicion(new Date().toISOString().slice(0, 10));
-      setSaleFechaCompromisoPago('');
+      setSaleFechaCompromisoPago("");
       setSaleRegisterInitialPayment(false);
-      setSaleInitialPayAmount('');
-      setSaleInitialTxNumber('');
+      setSaleInitialPayAmount("");
+      setSaleInitialTxNumber("");
       setSaleVoucherFileName(null);
       setSaleVoucherFile(null);
       setSaleVoucherPreviewUrl(null);
       setIsSaleOcrScanning(false);
       setSaleOcrExtracted(null);
-      setObservaciones('');
-    } catch (err: any) {
-      setFormError(err.message || 'Error al registrar la venta en la base de datos');
+      setObservaciones("");
+    } catch (err) {
+      setFormError(
+        err.message || "Error al registrar la venta en la base de datos",
+      );
     }
   };
 
@@ -1342,7 +1552,11 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
 
       const selectedProd = products.find((p) => p.id === importProductId);
       const nominal = selectedProd?.precioNominal || 890;
-      const startIndex = lines[0].toLowerCase().includes('cedula') || lines[0].toLowerCase().includes('cédula') ? 1 : 0;
+      const startIndex =
+        lines[0].toLowerCase().includes("cedula") ||
+        lines[0].toLowerCase().includes("cédula")
+          ? 1
+          : 0;
       const parsed: Array<{
         cedula: string;
         nombres: string;
@@ -1359,19 +1573,23 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
         const parts = lines[i].split(/[,;\t]/).map((p) => p.trim());
         if (parts.length >= 2 && parts[0]) {
           const ced = parts[0];
-          const exists = clients.some((c) => c.cedula.toLowerCase() === ced.toLowerCase());
-          const acordado = parseFloat(parts[3] || '') || nominal;
+          const exists = clients.some(
+            (c) => c.cedula.toLowerCase() === ced.toLowerCase(),
+          );
+          const acordado = parseFloat(parts[3] || "") || nominal;
           const hasErr = acordado < 0;
           parsed.push({
             cedula: ced,
-            nombres: parts[1] || '',
-            apellidos: parts[2] || '',
+            nombres: parts[1] || "",
+            apellidos: parts[2] || "",
             precioNominal: nominal,
             precioAcordado: acordado,
-            observaciones: parts[4] || 'Inscripción vía archivo',
+            observaciones: parts[4] || "Inscripción vía archivo",
             isExistingClient: exists,
             hasError: hasErr,
-            errorMsg: hasErr ? 'El precio acordado no puede ser negativo' : undefined,
+            errorMsg: hasErr
+              ? "El precio acordado no puede ser negativo"
+              : undefined,
           });
         }
       }
@@ -1391,7 +1609,8 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
         ...updated[index],
         precioAcordado: newPrice,
         hasError: newPrice <= 0,
-        errorMsg: newPrice <= 0 ? 'Precio acordado debe ser mayor a 0' : undefined,
+        errorMsg:
+          newPrice <= 0 ? "Precio acordado debe ser mayor a 0" : undefined,
       };
       return updated;
     });
@@ -1400,12 +1619,14 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
   const handleConfirmBulkImport = () => {
     const hasUnresolved = importPreviewList.some((i) => i.hasError);
     if (hasUnresolved) {
-      alert('Por favor corrija los precios erróneos antes de confirmar la importación.');
+      alert(
+        "Por favor corrija los precios erróneos antes de confirmar la importación.",
+      );
       return;
     }
 
     const itemsToImport = importPreviewList.map((item) => {
-      let client = clients.find((c) => c.cedula.includes(item.cedula));
+      const client = clients.find((c) => c.cedula.includes(item.cedula));
       let cid = client?.id;
       if (!cid) {
         cid = `cli-imp-${Date.now().toString().slice(-4)}`;
@@ -1433,11 +1654,11 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
         <div className="flex items-center gap-1.5 flex-1">
           <button
             type="button"
-            onClick={() => setActiveTab('deudas')}
+            onClick={() => setActiveTab("deudas")}
             className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
-              activeTab === 'deudas'
-                ? 'bg-white text-slate-900 font-bold shadow-sm'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
+              activeTab === "deudas"
+                ? "bg-white text-slate-900 font-bold shadow-sm"
+                : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
             }`}
           >
             <Receipt className="w-4 h-4 text-sky-600" />
@@ -1449,11 +1670,11 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
 
           <button
             type="button"
-            onClick={() => setActiveTab('pagos')}
+            onClick={() => setActiveTab("pagos")}
             className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
-              activeTab === 'pagos'
-                ? 'bg-white text-emerald-950 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
+              activeTab === "pagos"
+                ? "bg-white text-emerald-950 shadow-sm"
+                : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
             }`}
           >
             <CreditCard className="w-4 h-4 text-emerald-600" />
@@ -1491,7 +1712,7 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
       {/* ========================================================================= */}
       {/* TAB 1: CUENTAS POR COBRAR (DEUDAS Y ADQUISICIONES)                       */}
       {/* ========================================================================= */}
-      {activeTab === 'deudas' && (
+      {activeTab === "deudas" && (
         <div className="space-y-4">
           {/* SECCIÓN DE ALERTAS DE RETRASO Y CUOTAS VENCIDAS (TARJETA KPI EJECUTIVA) */}
           {overdueDebtsList.length > 0 && (
@@ -1507,11 +1728,15 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                         Cartera en Riesgo: Cuotas y Pagos en Retraso
                       </h3>
                       <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
-                        {overdueDebtsList.length} {overdueDebtsList.length === 1 ? 'caso en mora' : 'casos en mora'}
+                        {overdueDebtsList.length}{" "}
+                        {overdueDebtsList.length === 1
+                          ? "caso en mora"
+                          : "casos en mora"}
                       </span>
                     </div>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Cuentas impagas que superaron su compromiso o día de corte. Gestiona los cobros directamente desde la tabla.
+                      Cuentas impagas que superaron su compromiso o día de
+                      corte. Gestiona los cobros directamente desde la tabla.
                     </p>
                   </div>
                 </div>
@@ -1519,10 +1744,15 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                 <div className="flex items-center gap-4 w-full lg:w-auto justify-between lg:justify-end border-t lg:border-t-0 pt-3 lg:pt-0 border-slate-100 shrink-0">
                   <div className="text-left lg:text-right">
                     <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">
-                      Saldo en Retraso {overduePercentage > 0 && `(${overduePercentage}% de cartera activa)`}
+                      Saldo en Retraso{" "}
+                      {overduePercentage > 0 &&
+                        `(${overduePercentage}% de cartera activa)`}
                     </span>
                     <span className="text-xl font-black text-rose-600 font-mono tracking-tight">
-                      ${totalOverdueBalance.toFixed(2)} <span className="text-xs font-semibold text-slate-400 font-sans">USD</span>
+                      ${totalOverdueBalance.toFixed(2)}{" "}
+                      <span className="text-xs font-semibold text-slate-400 font-sans">
+                        USD
+                      </span>
                     </span>
                   </div>
 
@@ -1534,12 +1764,18 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                     }}
                     className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all inline-flex items-center gap-2 shadow-2xs shrink-0 cursor-pointer ${
                       showOverdueOnly
-                        ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-xs'
-                        : 'bg-slate-50 hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-200 hover:border-rose-300'
+                        ? "bg-rose-600 hover:bg-rose-700 text-white shadow-xs"
+                        : "bg-slate-50 hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-200 hover:border-rose-300"
                     }`}
                   >
-                    <Bell className={`w-3.5 h-3.5 ${showOverdueOnly ? 'text-white' : 'text-rose-600'}`} />
-                    <span>{showOverdueOnly ? 'Mostrando solo retrasados' : 'Filtrar cuentas con retraso'}</span>
+                    <Bell
+                      className={`w-3.5 h-3.5 ${showOverdueOnly ? "text-white" : "text-rose-600"}`}
+                    />
+                    <span>
+                      {showOverdueOnly
+                        ? "Mostrando solo retrasados"
+                        : "Filtrar cuentas con retraso"}
+                    </span>
                   </button>
                 </div>
               </div>
@@ -1552,7 +1788,16 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
               <div className="flex items-start gap-2.5 min-w-0">
                 <Receipt className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
                 <div className="leading-relaxed">
-                  <strong className="text-slate-900 font-semibold">Regla Conceptual:</strong> Cada deuda representa una venta o adquisición académica. Puedes registrar nuevas ventas con plazos y cortes, pulsar <strong className="text-sky-700">Pagar</strong> para abonos con comprobante, consultar el <strong className="text-slate-900">Historial</strong> y emitir la <strong className="text-slate-900">Factura oficial</strong> en adquisiciones liquidadas.
+                  <strong className="text-slate-900 font-semibold">
+                    Regla Conceptual:
+                  </strong>{" "}
+                  Cada deuda representa una venta o adquisición académica.
+                  Puedes registrar nuevas ventas con plazos y cortes, pulsar{" "}
+                  <strong className="text-sky-700">Pagar</strong> para abonos
+                  con comprobante, consultar el{" "}
+                  <strong className="text-slate-900">Historial</strong> y emitir
+                  la <strong className="text-slate-900">Factura oficial</strong>{" "}
+                  en adquisiciones liquidadas.
                 </div>
               </div>
               <button
@@ -1584,13 +1829,13 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
             <button
               type="button"
               onClick={() => {
-                setDebtStatusTab('todas');
+                setDebtStatusTab("todas");
                 setDebtsCurrentPage(1);
               }}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
-                debtStatusTab === 'todas'
-                  ? 'bg-white text-slate-900 shadow-sm border border-slate-200'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                debtStatusTab === "todas"
+                  ? "bg-white text-slate-900 shadow-sm border border-slate-200"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
               }`}
             >
               <span>Todas las Cuentas</span>
@@ -1602,13 +1847,13 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
             <button
               type="button"
               onClick={() => {
-                setDebtStatusTab('al_dia');
+                setDebtStatusTab("al_dia");
                 setDebtsCurrentPage(1);
               }}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
-                debtStatusTab === 'al_dia'
-                  ? 'bg-sky-50 text-sky-900 border border-sky-300 shadow-sm ring-1 ring-sky-400/20'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                debtStatusTab === "al_dia"
+                  ? "bg-sky-50 text-sky-900 border border-sky-300 shadow-sm ring-1 ring-sky-400/20"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
               }`}
             >
               <CheckCircle2 className="w-3.5 h-3.5 text-sky-600" />
@@ -1621,13 +1866,13 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
             <button
               type="button"
               onClick={() => {
-                setDebtStatusTab('vencidos');
+                setDebtStatusTab("vencidos");
                 setDebtsCurrentPage(1);
               }}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
-                debtStatusTab === 'vencidos'
-                  ? 'bg-rose-50 text-rose-900 border border-rose-300 shadow-sm ring-1 ring-rose-400/20'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                debtStatusTab === "vencidos"
+                  ? "bg-rose-50 text-rose-900 border border-rose-300 shadow-sm ring-1 ring-rose-400/20"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
               }`}
             >
               <Clock className="w-3.5 h-3.5 text-rose-600" />
@@ -1640,13 +1885,13 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
             <button
               type="button"
               onClick={() => {
-                setDebtStatusTab('en_comprobacion');
+                setDebtStatusTab("en_comprobacion");
                 setDebtsCurrentPage(1);
               }}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
-                debtStatusTab === 'en_comprobacion'
-                  ? 'bg-amber-50 text-amber-950 border border-amber-300 shadow-sm ring-1 ring-amber-400/20'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                debtStatusTab === "en_comprobacion"
+                  ? "bg-amber-50 text-amber-950 border border-amber-300 shadow-sm ring-1 ring-amber-400/20"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
               }`}
             >
               <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
@@ -1659,13 +1904,13 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
             <button
               type="button"
               onClick={() => {
-                setDebtStatusTab('conciliados');
+                setDebtStatusTab("conciliados");
                 setDebtsCurrentPage(1);
               }}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
-                debtStatusTab === 'conciliados'
-                  ? 'bg-teal-50 text-teal-950 border border-teal-300 shadow-sm ring-1 ring-teal-400/20'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                debtStatusTab === "conciliados"
+                  ? "bg-teal-50 text-teal-950 border border-teal-300 shadow-sm ring-1 ring-teal-400/20"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
               }`}
             >
               <Check className="w-3.5 h-3.5 text-teal-700" />
@@ -1696,7 +1941,7 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      setDebtSearchQuery('');
+                      setDebtSearchQuery("");
                       setDebtsCurrentPage(1);
                     }}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 rounded-md hover:bg-slate-200/50 transition-colors"
@@ -1711,7 +1956,7 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
               <div className="flex flex-wrap items-center gap-2">
                 <CustomSelect
                   options={[
-                    { value: 'all', label: 'Todos los programas' },
+                    { value: "all", label: "Todos los programas" },
                     ...products.map((p) => ({
                       value: p.id,
                       label: p.nombre,
@@ -1728,11 +1973,11 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
 
                 <CustomSelect
                   options={[
-                    { value: 'all', label: 'Todos los estados' },
-                    { value: 'pendiente', label: 'Pendientes de pago' },
-                    { value: 'parcial', label: 'Parcialmente pagadas' },
-                    { value: 'pagada', label: 'Totalmente pagadas' },
-                    { value: 'anulada', label: 'Anuladas' },
+                    { value: "all", label: "Todos los estados" },
+                    { value: "pendiente", label: "Pendientes de pago" },
+                    { value: "parcial", label: "Parcialmente pagadas" },
+                    { value: "pagada", label: "Totalmente pagadas" },
+                    { value: "anulada", label: "Anuladas" },
                   ]}
                   value={statusFilter}
                   onChange={(val) => {
@@ -1744,11 +1989,11 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
 
                 <CustomSelect
                   options={[
-                    { value: 'all', label: 'Todos los tipos de pago' },
-                    { value: 'transferencia', label: 'Transferencia' },
-                    { value: 'efectivo', label: 'Efectivo' },
-                    { value: 'tarjeta', label: 'Tarjeta' },
-                    { value: 'deposito', label: 'Depósito' },
+                    { value: "all", label: "Todos los tipos de pago" },
+                    { value: "transferencia", label: "Transferencia" },
+                    { value: "efectivo", label: "Efectivo" },
+                    { value: "tarjeta", label: "Tarjeta" },
+                    { value: "deposito", label: "Depósito" },
                   ]}
                   value={debtMethodFilter}
                   onChange={(val) => {
@@ -1811,10 +2056,12 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
           <div className="bg-white rounded-2xl border border-slate-200 shadow-xs">
             <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50 rounded-t-2xl">
               <span className="text-xs text-slate-500 font-medium">
-                Mostrando <strong>{paginatedDebts.length}</strong> de <strong>{filteredDebts.length}</strong> deudas/adquisiciones
+                Mostrando <strong>{paginatedDebts.length}</strong> de{" "}
+                <strong>{filteredDebts.length}</strong> deudas/adquisiciones
               </span>
               <span className="text-[11px] text-slate-400">
-                Saldos recalculados automáticamente según pagos válidos en tiempo real
+                Saldos recalculados automáticamente según pagos válidos en
+                tiempo real
               </span>
             </div>
 
@@ -1835,31 +2082,50 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                 <tbody className="divide-y divide-slate-100">
                   {paginatedDebts.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="py-8 text-center text-slate-400 italic">
-                        No se encontraron registros con los filtros seleccionados.
+                      <td
+                        colSpan={9}
+                        className="py-8 text-center text-slate-400 italic"
+                      >
+                        No se encontraron registros con los filtros
+                        seleccionados.
                       </td>
                     </tr>
                   ) : (
                     paginatedDebts.map((debt) => {
                       const fin = getDebtFinancials(debt.id);
-                      const client = clients.find((c) => c.id === debt.clienteId);
-                      const product = products.find((p) => p.id === debt.productoId);
-                      const isPaid = (fin?.saldoPendiente || 0) <= 0.001 || debt.estado === 'pagada';
-                      const hasDebtPayments = payments.some((p) => p.deudaId === debt.id);
+                      const client = clients.find(
+                        (c) => c.id === debt.clienteId,
+                      );
+                      const product = products.find(
+                        (p) => p.id === debt.productoId,
+                      );
+                      const isPaid =
+                        (fin?.saldoPendiente || 0) <= 0.001 ||
+                        debt.estado === "pagada";
+                      const hasDebtPayments = payments.some(
+                        (p) => p.deudaId === debt.id,
+                      );
 
                       return (
-                        <tr key={debt.id} className="group hover:bg-slate-50/80 transition-colors">
+                        <tr
+                          key={debt.id}
+                          className="group hover:bg-slate-50/80 transition-colors"
+                        >
                           <td className="py-3 px-4 whitespace-nowrap">
                             <div className="flex items-center gap-2.5">
                               <div className="w-8 h-8 rounded-lg bg-slate-100 text-sky-700 font-bold text-xs flex items-center justify-center shrink-0 border border-slate-200">
-                                {client ? `${client.nombres[0] || ''}${client.apellidos[0] || ''}`.toUpperCase() : 'CL'}
+                                {client
+                                  ? `${client.nombres[0] || ""}${client.apellidos[0] || ""}`.toUpperCase()
+                                  : "CL"}
                               </div>
                               <div>
                                 <span className="font-semibold text-slate-900 block">
-                                  {client ? `${client.nombres} ${client.apellidos}` : debt.clienteId}
+                                  {client
+                                    ? `${client.nombres} ${client.apellidos}`
+                                    : debt.clienteId}
                                 </span>
                                 <span className="text-[11px] font-mono text-slate-400">
-                                  {client?.cedula || 'ID: ' + debt.clienteId}
+                                  {client?.cedula || "ID: " + debt.clienteId}
                                 </span>
                               </div>
                             </div>
@@ -1869,7 +2135,9 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                               {product?.nombre || debt.productoId}
                             </span>
                             <div className="flex flex-col gap-0.5 mt-0.5">
-                              <span className="text-[10px] text-slate-400 font-normal">Inscripción: {debt.fechaAdquisicion}</span>
+                              <span className="text-[10px] text-slate-400 font-normal">
+                                Inscripción: {debt.fechaAdquisicion}
+                              </span>
                               {debt.fechaCompromisoPago && (
                                 <span className="text-[10px] text-sky-700 bg-sky-50 px-1.5 py-0.5 rounded font-semibold border border-sky-200 w-fit">
                                   Compromiso: {debt.fechaCompromisoPago}
@@ -1881,8 +2149,9 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                             {(() => {
                               const dMethod =
                                 debt.metodoPago ||
-                                payments.find((p) => p.deudaId === debt.id)?.metodo ||
-                                'transferencia';
+                                payments.find((p) => p.deudaId === debt.id)
+                                  ?.metodo ||
+                                "transferencia";
                               return (
                                 <div className="flex flex-col gap-1">
                                   <div className="flex items-center gap-1.5">
@@ -1931,7 +2200,8 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                           </td>
                           <td className="py-3 px-4 text-right font-bold text-slate-900 tabular-nums font-mono whitespace-nowrap">
                             <div>${debt.precioAcordado.toFixed(2)}</div>
-                            {debt.precioNominalAplicado > debt.precioAcordado && (
+                            {debt.precioNominalAplicado >
+                              debt.precioAcordado && (
                               <div className="text-[10px] text-slate-400 font-normal line-through">
                                 ${debt.precioNominalAplicado.toFixed(2)}
                               </div>
@@ -1946,12 +2216,19 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                               return (
                                 <div className="flex flex-col items-end">
                                   {!isPaid ? (
-                                    <span className={delay.isOverdue ? 'text-rose-700 font-extrabold' : 'text-amber-700'}>
+                                    <span
+                                      className={
+                                        delay.isOverdue
+                                          ? "text-rose-700 font-extrabold"
+                                          : "text-amber-700"
+                                      }
+                                    >
                                       ${(fin?.saldoPendiente || 0).toFixed(2)}
                                     </span>
                                   ) : (
                                     <span className="text-emerald-700 flex items-center gap-1 font-semibold">
-                                      <CheckCircle2 className="w-3.5 h-3.5" /> Pagado ($0.00)
+                                      <CheckCircle2 className="w-3.5 h-3.5" />{" "}
+                                      Pagado ($0.00)
                                     </span>
                                   )}
 
@@ -1961,11 +2238,13 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                                       {delay.daysDelayed}d retraso
                                     </span>
                                   )}
-                                  {debt.diaCorte && !isPaid && !delay.isOverdue && (
-                                    <span className="text-[10px] text-slate-400 block font-normal">
-                                      Corte: Día {debt.diaCorte}
-                                    </span>
-                                  )}
+                                  {debt.diaCorte &&
+                                    !isPaid &&
+                                    !delay.isOverdue && (
+                                      <span className="text-[10px] text-slate-400 block font-normal">
+                                        Corte: Día {debt.diaCorte}
+                                      </span>
+                                    )}
                                 </div>
                               );
                             })()}
@@ -1976,19 +2255,24 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                               const hasPendingPayment = payments.some(
                                 (p) =>
                                   p.deudaId === debt.id &&
-                                  p.estadoRegistro !== 'anulado' &&
-                                  (p.estadoConciliacion === 'pendiente' || p.estadoConciliacion === 'revision_manual' || p.estadoConciliacion === 'con_diferencias')
+                                  p.estadoRegistro !== "anulado" &&
+                                  (p.estadoConciliacion === "pendiente" ||
+                                    p.estadoConciliacion ===
+                                      "revision_manual" ||
+                                    p.estadoConciliacion === "con_diferencias"),
                               );
-                              const isEnComp = debt.estado === 'en_comprobacion' || (hasPendingPayment && !isPaid);
+                              const isEnComp =
+                                debt.estado === "en_comprobacion" ||
+                                (hasPendingPayment && !isPaid);
 
-                              if (debt.estado === 'anulada') {
+                              if (debt.estado === "anulada") {
                                 return (
                                   <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full border bg-rose-50 text-rose-700 border-rose-200">
                                     Anulada
                                   </span>
                                 );
                               }
-                              if (isPaid || debt.estado === 'pagada') {
+                              if (isPaid || debt.estado === "pagada") {
                                 return (
                                   <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full border bg-teal-50 text-teal-800 border-teal-300 flex items-center gap-1 w-fit">
                                     <CheckCircle2 className="w-3 h-3 text-teal-700" />
@@ -2022,28 +2306,36 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                           <td className="py-3 px-4 text-right whitespace-nowrap">
                             <div className="flex items-center justify-end gap-1.5">
                               {/* Botón Pagar (para deudas con saldo pendiente) */}
-                              {!isPaid && debt.estado !== 'anulada' && canPay && (
-                                <button
-                                  onClick={() => handleOpenPayModal(debt)}
-                                  className="px-2.5 py-1.5 bg-sky-50 hover:bg-sky-500 text-sky-700 hover:text-white border border-sky-200 hover:border-sky-500 rounded-lg text-xs font-semibold transition-all inline-flex items-center gap-1.5 shadow-2xs cursor-pointer"
-                                  title="Registrar pago directo para esta deuda"
-                                >
-                                  <CreditCard className="w-3.5 h-3.5" />
-                                  <span>Pagar</span>
-                                </button>
-                              )}
+                              {!isPaid &&
+                                debt.estado !== "anulada" &&
+                                canPay && (
+                                  <button
+                                    onClick={() => handleOpenPayModal(debt)}
+                                    className="px-2.5 py-1.5 bg-sky-50 hover:bg-sky-500 text-sky-700 hover:text-white border border-sky-200 hover:border-sky-500 rounded-lg text-xs font-semibold transition-all inline-flex items-center gap-1.5 shadow-2xs cursor-pointer"
+                                    title="Registrar pago directo para esta deuda"
+                                  >
+                                    <CreditCard className="w-3.5 h-3.5" />
+                                    <span>Pagar</span>
+                                  </button>
+                                )}
 
                               {/* Botón Cobrar por WhatsApp */}
-                              {!isPaid && debt.estado !== 'anulada' && client?.telefono && (
-                                <button
-                                  onClick={() => handleSendWhatsAppReminder(debt)}
-                                  className="px-2 py-1.5 bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 hover:border-emerald-600 rounded-lg text-xs font-semibold transition-all inline-flex items-center gap-1 shadow-2xs cursor-pointer"
-                                  title="Enviar recordatorio de cobro formal por WhatsApp"
-                                >
-                                  <MessageCircle className="w-3.5 h-3.5" />
-                                  <span className="hidden xl:inline">WhatsApp</span>
-                                </button>
-                              )}
+                              {!isPaid &&
+                                debt.estado !== "anulada" &&
+                                client?.telefono && (
+                                  <button
+                                    onClick={() =>
+                                      handleSendWhatsAppReminder(debt)
+                                    }
+                                    className="px-2 py-1.5 bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 hover:border-emerald-600 rounded-lg text-xs font-semibold transition-all inline-flex items-center gap-1 shadow-2xs cursor-pointer"
+                                    title="Enviar recordatorio de cobro formal por WhatsApp"
+                                  >
+                                    <MessageCircle className="w-3.5 h-3.5" />
+                                    <span className="hidden xl:inline">
+                                      WhatsApp
+                                    </span>
+                                  </button>
+                                )}
 
                               {/* Botón Factura (para deudas pagadas) */}
                               {isPaid && (
@@ -2068,8 +2360,8 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                                 }}
                                 className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all inline-flex items-center gap-1.5 border cursor-pointer ${
                                   hasDebtPayments
-                                    ? 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200 hover:border-slate-300'
-                                    : 'bg-slate-50/60 text-slate-400 border-slate-200 hover:text-slate-600'
+                                    ? "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200 hover:border-slate-300"
+                                    : "bg-slate-50/60 text-slate-400 border-slate-200 hover:text-slate-600"
                                 }`}
                                 title="Ver historial cronológico de pagos de esta adquisición"
                               >
@@ -2104,14 +2396,15 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
       {/* ========================================================================= */}
       {/* TAB 2: HISTÓRICO GENERAL Y REGISTRO DE PAGOS                              */}
       {/* ========================================================================= */}
-      {activeTab === 'pagos' && (
+      {activeTab === "pagos" && (
         <div className="space-y-4">
           {/* Informative Rule Note */}
           <div className="p-3.5 bg-slate-100 border border-slate-200 rounded-2xl text-xs text-slate-700 flex items-start gap-2.5">
             <CreditCard className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
             <div>
-              <strong>Histórico de Cobranzas y Pagos:</strong> Consulta la totalidad de pagos recibidos,
-              estados de conciliación bancaria y comprobantes adjuntos con trazabilidad en la bitácora.
+              <strong>Histórico de Cobranzas y Pagos:</strong> Consulta la
+              totalidad de pagos recibidos, estados de conciliación bancaria y
+              comprobantes adjuntos con trazabilidad en la bitácora.
             </div>
           </div>
 
@@ -2134,11 +2427,11 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
             <div className="flex flex-wrap items-center gap-2.5">
               <CustomSelect
                 options={[
-                  { value: 'all', label: 'Todos los Métodos' },
-                  { value: 'transferencia', label: 'Transferencia' },
-                  { value: 'efectivo', label: 'Efectivo' },
-                  { value: 'tarjeta', label: 'Tarjeta' },
-                  { value: 'deposito', label: 'Depósito' },
+                  { value: "all", label: "Todos los Métodos" },
+                  { value: "transferencia", label: "Transferencia" },
+                  { value: "efectivo", label: "Efectivo" },
+                  { value: "tarjeta", label: "Tarjeta" },
+                  { value: "deposito", label: "Depósito" },
                 ]}
                 value={paymentMethodFilter}
                 onChange={(val) => {
@@ -2150,13 +2443,13 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
 
               <CustomSelect
                 options={[
-                  { value: 'all', label: 'Toda Conciliación' },
-                  { value: 'conciliado_auto', label: 'Conciliado Automático' },
-                  { value: 'conciliado_manual', label: 'Conciliado Manual' },
-                  { value: 'pendiente', label: 'Pendiente de Conciliar' },
-                  { value: 'con_diferencias', label: 'Con Diferencias' },
-                  { value: 'revision_manual', label: 'Revisión Manual' },
-                  { value: 'no_encontrado', label: 'No Encontrado en Banco' },
+                  { value: "all", label: "Toda Conciliación" },
+                  { value: "conciliado_auto", label: "Conciliado Automático" },
+                  { value: "conciliado_manual", label: "Conciliado Manual" },
+                  { value: "pendiente", label: "Pendiente de Conciliar" },
+                  { value: "con_diferencias", label: "Con Diferencias" },
+                  { value: "revision_manual", label: "Revisión Manual" },
+                  { value: "no_encontrado", label: "No Encontrado en Banco" },
                 ]}
                 value={reconciliationFilter}
                 onChange={(val) => {
@@ -2168,9 +2461,9 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
 
               <CustomSelect
                 options={[
-                  { value: 'all', label: 'Todos los Registros' },
-                  { value: 'registrado', label: 'Registrados Válidos' },
-                  { value: 'anulado', label: 'Anulados' },
+                  { value: "all", label: "Todos los Registros" },
+                  { value: "registrado", label: "Registrados Válidos" },
+                  { value: "anulado", label: "Anulados" },
                 ]}
                 value={paymentStatusFilter}
                 onChange={(val) => {
@@ -2220,10 +2513,12 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
           <div className="bg-white rounded-2xl border border-slate-200 shadow-xs">
             <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50 rounded-t-2xl">
               <span className="text-xs text-slate-500 font-medium">
-                Mostrando <strong>{paginatedPayments.length}</strong> de <strong>{filteredPayments.length}</strong> pagos registrados
+                Mostrando <strong>{paginatedPayments.length}</strong> de{" "}
+                <strong>{filteredPayments.length}</strong> pagos registrados
               </span>
               <span className="text-[11px] text-slate-400">
-                Los pagos anulados liberan saldo y quedan documentados en auditoría
+                Los pagos anulados liberan saldo y quedan documentados en
+                auditoría
               </span>
             </div>
 
@@ -2238,99 +2533,128 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                     <th className="py-3 px-4">No. Transacción</th>
                     <th className="py-3 px-4">Registro</th>
                     <th className="py-3 px-4">Conciliación</th>
-                    <th className="py-3 px-4 text-right">Comprobante / Acciones</th>
+                    <th className="py-3 px-4 text-right">
+                      Comprobante / Acciones
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {paginatedPayments.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="py-8 text-center text-slate-400 italic">
+                      <td
+                        colSpan={8}
+                        className="py-8 text-center text-slate-400 italic"
+                      >
                         No se encontraron pagos con los criterios de búsqueda.
                       </td>
                     </tr>
                   ) : (
                     paginatedPayments.map((p) => {
                       const client = clients.find((c) => c.id === p.clienteId);
-                      const isAnulado = p.estadoRegistro === 'anulado';
+                      const isAnulado = p.estadoRegistro === "anulado";
 
                       return (
-                        <tr key={p.id} className={isAnulado ? 'bg-rose-50/40 text-slate-400' : 'hover:bg-slate-50'}>
+                        <tr
+                          key={p.id}
+                          className={
+                            isAnulado
+                              ? "bg-rose-50/40 text-slate-400"
+                              : "hover:bg-slate-50"
+                          }
+                        >
                           <td className="py-3 px-4 whitespace-nowrap">
-                            <span className="font-semibold text-slate-900 block">{p.fechaPago}</span>
-                            <span className="text-[10px] font-mono text-slate-400">{p.id}</span>
+                            <span className="font-semibold text-slate-900 block">
+                              {p.fechaPago}
+                            </span>
+                            <span className="text-[10px] font-mono text-slate-400">
+                              {p.id}
+                            </span>
                           </td>
                           <td className="py-3 px-4 whitespace-nowrap">
                             <span className="font-semibold text-slate-900 block">
-                              {client ? `${client.nombres} ${client.apellidos}` : p.clienteId}
+                              {client
+                                ? `${client.nombres} ${client.apellidos}`
+                                : p.clienteId}
                             </span>
                             <span className="text-[11px] font-mono text-slate-400">
-                              {client?.cedula || 'N/A'}
+                              {client?.cedula || "N/A"}
                             </span>
                           </td>
                           <td className="py-3 px-4 whitespace-nowrap font-mono font-bold">
-                            <span className={isAnulado ? 'line-through text-slate-400' : 'text-emerald-700'}>
+                            <span
+                              className={
+                                isAnulado
+                                  ? "line-through text-slate-400"
+                                  : "text-emerald-700"
+                              }
+                            >
                               ${p.monto.toFixed(2)}
                             </span>
                           </td>
                           <td className="py-3 px-4 whitespace-nowrap">
                             <div className="flex items-center gap-1.5">
-                              {p.metodo === 'transferencia' && (
+                              {p.metodo === "transferencia" && (
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
                                   <ArrowLeftRight className="w-3 h-3" />
                                   Transferencia
                                 </span>
                               )}
-                              {p.metodo === 'efectivo' && (
+                              {p.metodo === "efectivo" && (
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                   <Banknote className="w-3 h-3" />
                                   Efectivo
                                 </span>
                               )}
-                              {p.metodo === 'tarjeta' && (
+                              {p.metodo === "tarjeta" && (
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
                                   <CreditCard className="w-3 h-3" />
                                   Tarjeta
                                 </span>
                               )}
-                              {p.metodo === 'deposito' && (
+                              {p.metodo === "deposito" && (
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
                                   <Landmark className="w-3 h-3" />
                                   Depósito
                                 </span>
                               )}
-                              {p.metodo !== 'transferencia' && p.metodo !== 'efectivo' && p.metodo !== 'tarjeta' && p.metodo !== 'deposito' && (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 capitalize">
-                                  {p.metodo}
-                                </span>
-                              )}
+                              {p.metodo !== "transferencia" &&
+                                p.metodo !== "efectivo" &&
+                                p.metodo !== "tarjeta" &&
+                                p.metodo !== "deposito" && (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 capitalize">
+                                    {p.metodo}
+                                  </span>
+                                )}
                             </div>
                             {p.bancoOrigen && (
-                              <span className="text-[10px] text-slate-400 block mt-0.5 font-medium">{p.bancoOrigen}</span>
+                              <span className="text-[10px] text-slate-400 block mt-0.5 font-medium">
+                                {p.bancoOrigen}
+                              </span>
                             )}
                           </td>
                           <td className="py-3 px-4 whitespace-nowrap font-mono text-slate-700">
-                            {p.numeroTransaccion || 'S/N'}
+                            {p.numeroTransaccion || "S/N"}
                           </td>
                           <td className="py-3 px-4 whitespace-nowrap">
                             <span
                               className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
                                 isAnulado
-                                  ? 'bg-rose-50 text-rose-700 border-rose-200'
-                                  : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                  ? "bg-rose-50 text-rose-700 border-rose-200"
+                                  : "bg-emerald-50 text-emerald-700 border-emerald-200"
                               }`}
                             >
-                              {isAnulado ? 'Anulado' : 'Registrado'}
+                              {isAnulado ? "Anulado" : "Registrado"}
                             </span>
                           </td>
                           <td className="py-3 px-4 whitespace-nowrap">
                             <span
                               className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
-                                p.estadoConciliacion.includes('conciliado')
-                                  ? 'bg-sky-50 text-sky-700 border-sky-200'
-                                  : 'bg-amber-50 text-amber-700 border-amber-200'
+                                p.estadoConciliacion.includes("conciliado")
+                                  ? "bg-sky-50 text-sky-700 border-sky-200"
+                                  : "bg-amber-50 text-amber-700 border-amber-200"
                               }`}
                             >
-                              {p.estadoConciliacion.replace('_', ' ')}
+                              {p.estadoConciliacion.replace("_", " ")}
                             </span>
                           </td>
                           <td className="py-3 px-4 text-right whitespace-nowrap">
@@ -2350,8 +2674,8 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                                 <button
                                   onClick={() => {
                                     setPaymentToCancel(p);
-                                    setCancelReason('');
-                                    setCancelError('');
+                                    setCancelReason("");
+                                    setCancelError("");
                                   }}
                                   className="p-1 hover:bg-rose-50 text-slate-400 hover:text-rose-600 rounded transition-colors"
                                   title="Anular pago y justificar en auditoría"
@@ -2399,7 +2723,8 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                     Nueva Venta (Inscripción / Adquisición de Programa)
                   </h2>
                   <p className="text-[11px] text-slate-500">
-                    Configure el alumno, programa, plazos diferidos, corte mensual y abono inicial
+                    Configure el alumno, programa, plazos diferidos, corte
+                    mensual y abono inicial
                   </p>
                 </div>
               </div>
@@ -2412,7 +2737,10 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
             </div>
 
             {/* Modal Body */}
-            <form onSubmit={handleCreateSubmit} className="p-6 overflow-y-auto space-y-5 text-xs flex-1">
+            <form
+              onSubmit={handleCreateSubmit}
+              className="p-6 overflow-y-auto space-y-5 text-xs flex-1"
+            >
               {formError && (
                 <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
@@ -2431,8 +2759,14 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                     <button
                       type="button"
                       onClick={() => {
-                        setQuickClient({ cedula: '', nombres: '', apellidos: '', telefono: '', correo: '' });
-                        setQuickClientError('');
+                        setQuickClient({
+                          cedula: "",
+                          nombres: "",
+                          apellidos: "",
+                          telefono: "",
+                          correo: "",
+                        });
+                        setQuickClientError("");
                         setIsQuickClientOpen(true);
                       }}
                       className="px-2.5 py-1 bg-sky-500 hover:bg-sky-600 text-white rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 transition-colors"
@@ -2449,7 +2783,7 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                       value={clientSearchText}
                       onChange={(e) => {
                         setClientSearchText(e.target.value);
-                        setSelectedClientId('');
+                        setSelectedClientId("");
                       }}
                       className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-8 py-2 text-slate-800 focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 focus:outline-none"
                     />
@@ -2457,8 +2791,8 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                       <button
                         type="button"
                         onClick={() => {
-                          setClientSearchText('');
-                          setSelectedClientId('');
+                          setClientSearchText("");
+                          setSelectedClientId("");
                         }}
                         className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 rounded-md hover:bg-slate-100 transition-colors"
                         title="Limpiar búsqueda"
@@ -2481,17 +2815,27 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                             key={c.id}
                             onClick={() => {
                               setSelectedClientId(c.id);
-                              setClientSearchText(`${c.nombres} ${c.apellidos} (${c.cedula})`);
+                              setClientSearchText(
+                                `${c.nombres} ${c.apellidos} (${c.cedula})`,
+                              );
                             }}
                             className={`p-2.5 cursor-pointer flex items-center justify-between text-xs transition-colors ${
-                              isSelected ? 'bg-sky-50 font-bold text-slate-900' : 'hover:bg-slate-50 text-slate-700'
+                              isSelected
+                                ? "bg-sky-50 font-bold text-slate-900"
+                                : "hover:bg-slate-50 text-slate-700"
                             }`}
                           >
                             <div>
-                              <span className="font-semibold block">{c.nombres} {c.apellidos}</span>
-                              <span className="text-[10px] text-slate-400 font-mono">Cédula: {c.cedula}</span>
+                              <span className="font-semibold block">
+                                {c.nombres} {c.apellidos}
+                              </span>
+                              <span className="text-[10px] text-slate-400 font-mono">
+                                Cédula: {c.cedula}
+                              </span>
                             </div>
-                            {isSelected && <CheckCircle2 className="w-4 h-4 text-sky-600" />}
+                            {isSelected && (
+                              <CheckCircle2 className="w-4 h-4 text-sky-600" />
+                            )}
                           </div>
                         );
                       })
@@ -2513,14 +2857,17 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                       onChange={(e) => {
                         setProductSearchText(e.target.value);
                         const exact = products.find(
-                          (p) => p.nombre.toLowerCase() === e.target.value.toLowerCase()
+                          (p) =>
+                            p.nombre.toLowerCase() ===
+                            e.target.value.toLowerCase(),
                         );
                         if (exact) {
                           setSelectedProductId(exact.id);
                           setPrecioNominal(exact.precioNominal);
-                          if (!precioAcordado) setPrecioAcordado(exact.precioNominal.toString());
+                          if (!precioAcordado)
+                            setPrecioAcordado(exact.precioNominal.toString());
                         } else {
-                          setSelectedProductId('');
+                          setSelectedProductId("");
                         }
                       }}
                       className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-8 py-2 text-slate-800 focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 focus:outline-none"
@@ -2529,8 +2876,8 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                       <button
                         type="button"
                         onClick={() => {
-                          setProductSearchText('');
-                          setSelectedProductId('');
+                          setProductSearchText("");
+                          setSelectedProductId("");
                         }}
                         className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 rounded-md hover:bg-slate-100 transition-colors"
                         title="Limpiar búsqueda"
@@ -2548,29 +2895,41 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                           key={p.id}
                           onClick={() => handleSelectProduct(p)}
                           className={`p-2.5 cursor-pointer flex items-center justify-between text-xs transition-colors ${
-                            isSelected ? 'bg-sky-50 font-bold text-slate-900' : 'hover:bg-slate-50 text-slate-700'
+                            isSelected
+                              ? "bg-sky-50 font-bold text-slate-900"
+                              : "hover:bg-slate-50 text-slate-700"
                           }`}
                         >
                           <div>
-                            <span className="font-semibold block">{p.nombre}</span>
-                            <span className="text-[10px] text-slate-400">Precio Lista: ${p.precioNominal.toFixed(2)}</span>
+                            <span className="font-semibold block">
+                              {p.nombre}
+                            </span>
+                            <span className="text-[10px] text-slate-400">
+                              Precio Lista: ${p.precioNominal.toFixed(2)}
+                            </span>
                           </div>
-                          {isSelected && <CheckCircle2 className="w-4 h-4 text-sky-600" />}
+                          {isSelected && (
+                            <CheckCircle2 className="w-4 h-4 text-sky-600" />
+                          )}
                         </div>
                       );
                     })}
 
-                    {productSearchText.trim() && productCandidates.length === 0 && (
-                      <div
-                        onClick={handleCreateNewProductOnTheFly}
-                        className="p-2.5 bg-sky-50 hover:bg-sky-100 text-slate-900 cursor-pointer flex items-center gap-2 transition-colors font-medium"
-                      >
-                        <Plus className="w-4 h-4 text-sky-600" />
-                        <span>
-                          Crear y asociar nuevo producto: <strong>"{productSearchText.trim()}"</strong>
-                        </span>
-                      </div>
-                    )}
+                    {productSearchText.trim() &&
+                      productCandidates.length === 0 && (
+                        <div
+                          onClick={handleCreateNewProductOnTheFly}
+                          className="p-2.5 bg-sky-50 hover:bg-sky-100 text-slate-900 cursor-pointer flex items-center gap-2 transition-colors font-medium"
+                        >
+                          <Plus className="w-4 h-4 text-sky-600" />
+                          <span>
+                            Crear y asociar nuevo producto:{" "}
+                            <strong>
+                              &quot;{productSearchText.trim()}&quot;
+                            </strong>
+                          </span>
+                        </div>
+                      )}
                   </div>
                 </div>
               </div>
@@ -2634,7 +2993,8 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                     className="w-full"
                   />
                   <span className="text-[10px] text-slate-500 mt-1 block">
-                    Fecha pactada con el alumno para el cumplimiento de su cuota.
+                    Fecha pactada con el alumno para el cumplimiento de su
+                    cuota.
                   </span>
                 </div>
               </div>
@@ -2646,7 +3006,9 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                     <input
                       type="checkbox"
                       checked={saleRequiresFinancing}
-                      onChange={(e) => setSaleRequiresFinancing(e.target.checked)}
+                      onChange={(e) =>
+                        setSaleRequiresFinancing(e.target.checked)
+                      }
                       className="w-4 h-4 rounded text-sky-600 focus:ring-sky-500 border-slate-300"
                     />
                     <div>
@@ -2654,16 +3016,21 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                         ¿Requiere financiamiento / Pago diferido en cuotas?
                       </span>
                       <span className="text-[11px] text-slate-500">
-                        Habilitar para acordar meses a diferir, día de corte mensual y cronograma de cuotas
+                        Habilitar para acordar meses a diferir, día de corte
+                        mensual y cronograma de cuotas
                       </span>
                     </div>
                   </div>
-                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
-                    saleRequiresFinancing
-                      ? 'bg-sky-50 text-sky-700 border-sky-200'
-                      : 'bg-slate-200 text-slate-600 border-slate-300'
-                  }`}>
-                    {saleRequiresFinancing ? 'Financiamiento Activo' : 'Pago de Contado / Directo'}
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                      saleRequiresFinancing
+                        ? "bg-sky-50 text-sky-700 border-sky-200"
+                        : "bg-slate-200 text-slate-600 border-slate-300"
+                    }`}
+                  >
+                    {saleRequiresFinancing
+                      ? "Financiamiento Activo"
+                      : "Pago de Contado / Directo"}
                   </span>
                 </label>
 
@@ -2681,15 +3048,16 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                       {/* Selector de Meses a Diferir */}
                       <div>
                         <label className="block font-semibold text-slate-700 mb-1 text-xs">
-                          ¿A cuántos meses se difiere el pago? (Plazo de cuotas) *
+                          ¿A cuántos meses se difiere el pago? (Plazo de cuotas)
+                          *
                         </label>
                         <div className="grid grid-cols-5 gap-1.5">
                           {[
-                            { meses: 1, label: '1 mes' },
-                            { meses: 3, label: '3 meses' },
-                            { meses: 6, label: '6 meses' },
-                            { meses: 9, label: '9 meses' },
-                            { meses: 12, label: '12 meses' },
+                            { meses: 1, label: "1 mes" },
+                            { meses: 3, label: "3 meses" },
+                            { meses: 6, label: "6 meses" },
+                            { meses: 9, label: "9 meses" },
+                            { meses: 12, label: "12 meses" },
                           ].map((p) => {
                             const isSelected = salePlazoMeses === p.meses;
                             return (
@@ -2699,12 +3067,14 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                                 onClick={() => setSalePlazoMeses(p.meses)}
                                 className={`py-2 px-1 rounded-xl text-center font-bold text-xs border transition-all ${
                                   isSelected
-                                    ? 'bg-sky-500 text-white border-sky-600 shadow-xs'
-                                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                                    ? "bg-sky-500 text-white border-sky-600 shadow-xs"
+                                    : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
                                 }`}
                               >
                                 <span className="block text-sm">{p.meses}</span>
-                                <span className="text-[9px] font-normal block leading-tight">Meses</span>
+                                <span className="text-[9px] font-normal block leading-tight">
+                                  Meses
+                                </span>
                               </button>
                             );
                           })}
@@ -2714,7 +3084,8 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                       {/* Selector de Día de Corte de Cada Mes */}
                       <div>
                         <label className="block font-semibold text-slate-700 mb-1 text-xs">
-                          ¿Qué día de cada mes se genera el corte / fecha límite? *
+                          ¿Qué día de cada mes se genera el corte / fecha
+                          límite? *
                         </label>
                         <div className="grid grid-cols-6 gap-1.5">
                           {[5, 10, 15, 20, 25, 30].map((dia) => {
@@ -2726,12 +3097,14 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                                 onClick={() => setSaleDiaCorte(dia)}
                                 className={`py-2 px-1 rounded-xl text-center font-bold text-xs border transition-all ${
                                   isSelected
-                                    ? 'bg-sky-500 text-white border-sky-600 shadow-xs'
-                                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                                    ? "bg-sky-500 text-white border-sky-600 shadow-xs"
+                                    : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
                                 }`}
                               >
                                 <span className="block text-sm">Día {dia}</span>
-                                <span className="text-[9px] font-normal block text-slate-400 leading-tight">de corte</span>
+                                <span className="text-[9px] font-normal block text-slate-400 leading-tight">
+                                  de corte
+                                </span>
                               </button>
                             );
                           })}
@@ -2743,7 +3116,9 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                     {(() => {
                       const acordadoNum = parseFloat(precioAcordado) || 0;
                       const meses = Math.max(1, salePlazoMeses || 1);
-                      const cuotaValor = parseFloat((acordadoNum / meses).toFixed(2));
+                      const cuotaValor = parseFloat(
+                        (acordadoNum / meses).toFixed(2),
+                      );
                       const baseDate = new Date();
 
                       return (
@@ -2751,28 +3126,49 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                           <div className="flex items-center justify-between">
                             <span className="font-semibold text-slate-800 text-[11px] flex items-center gap-1.5">
                               <Clock className="w-3.5 h-3.5 text-sky-600" />
-                              Cronograma Proyectado de Cuotas ({meses} cuota{meses > 1 ? 's' : ''} de ~${cuotaValor.toFixed(2)})
+                              Cronograma Proyectado de Cuotas ({meses} cuota
+                              {meses > 1 ? "s" : ""} de ~$
+                              {cuotaValor.toFixed(2)})
                             </span>
                             <span className="text-[10px] text-slate-500">
-                              Corte mensual: <strong>Día {saleDiaCorte}</strong> de cada mes
+                              Corte mensual: <strong>Día {saleDiaCorte}</strong>{" "}
+                              de cada mes
                             </span>
                           </div>
 
                           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 pt-1">
                             {Array.from({ length: meses }).map((_, idx) => {
                               const num = idx + 1;
-                              const dueDate = new Date(baseDate.getFullYear(), baseDate.getMonth() + num, saleDiaCorte);
-                              const formattedDate = dueDate.toISOString().slice(0, 10);
+                              const dueDate = new Date(
+                                baseDate.getFullYear(),
+                                baseDate.getMonth() + num,
+                                saleDiaCorte,
+                              );
+                              const formattedDate = dueDate
+                                .toISOString()
+                                .slice(0, 10);
                               const isLast = num === meses;
-                              const installmentAmount = isLast ? (acordadoNum - cuotaValor * (meses - 1)) : cuotaValor;
+                              const installmentAmount = isLast
+                                ? acordadoNum - cuotaValor * (meses - 1)
+                                : cuotaValor;
 
                               return (
-                                <div key={num} className="p-2 bg-slate-50 rounded-lg border border-slate-200 text-center">
-                                  <span className="text-[10px] font-bold text-slate-900 block">Cuota #{num}</span>
-                                  <span className="font-extrabold text-slate-900 font-mono text-xs block">
-                                    ${installmentAmount > 0 ? installmentAmount.toFixed(2) : '0.00'}
+                                <div
+                                  key={num}
+                                  className="p-2 bg-slate-50 rounded-lg border border-slate-200 text-center"
+                                >
+                                  <span className="text-[10px] font-bold text-slate-900 block">
+                                    Cuota #{num}
                                   </span>
-                                  <span className="text-[9px] text-slate-500 block font-mono">{formattedDate}</span>
+                                  <span className="font-extrabold text-slate-900 font-mono text-xs block">
+                                    $
+                                    {installmentAmount > 0
+                                      ? installmentAmount.toFixed(2)
+                                      : "0.00"}
+                                  </span>
+                                  <span className="text-[9px] text-slate-500 block font-mono">
+                                    {formattedDate}
+                                  </span>
                                 </div>
                               );
                             })}
@@ -2793,13 +3189,13 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      setSalePaymentMethod('transferencia');
-                      setSaleBankOrEntity('Banco Pichincha');
+                      setSalePaymentMethod("transferencia");
+                      setSaleBankOrEntity("Banco Pichincha");
                     }}
                     className={`py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border transition-all ${
-                      salePaymentMethod === 'transferencia'
-                        ? 'bg-blue-50 text-blue-700 border-blue-400 ring-2 ring-blue-500/20 shadow-xs'
-                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                      salePaymentMethod === "transferencia"
+                        ? "bg-blue-50 text-blue-700 border-blue-400 ring-2 ring-blue-500/20 shadow-xs"
+                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
                     }`}
                   >
                     <ArrowLeftRight className="w-4 h-4 text-blue-600" />
@@ -2808,13 +3204,13 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      setSalePaymentMethod('efectivo');
-                      setSaleBankOrEntity('Caja Principal (Campus Matriz)');
+                      setSalePaymentMethod("efectivo");
+                      setSaleBankOrEntity("Caja Principal (Campus Matriz)");
                     }}
                     className={`py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border transition-all ${
-                      salePaymentMethod === 'efectivo'
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-400 ring-2 ring-emerald-500/20 shadow-xs'
-                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                      salePaymentMethod === "efectivo"
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-400 ring-2 ring-emerald-500/20 shadow-xs"
+                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
                     }`}
                   >
                     <Banknote className="w-4 h-4 text-emerald-600" />
@@ -2823,13 +3219,13 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      setSalePaymentMethod('tarjeta');
-                      setSaleBankOrEntity('Visa (Datafast)');
+                      setSalePaymentMethod("tarjeta");
+                      setSaleBankOrEntity("Visa (Datafast)");
                     }}
                     className={`py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border transition-all ${
-                      salePaymentMethod === 'tarjeta'
-                        ? 'bg-sky-50 text-sky-700 border-sky-400 ring-2 ring-sky-500/20 shadow-xs'
-                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                      salePaymentMethod === "tarjeta"
+                        ? "bg-sky-50 text-sky-700 border-sky-400 ring-2 ring-sky-500/20 shadow-xs"
+                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
                     }`}
                   >
                     <CreditCard className="w-4 h-4 text-sky-600" />
@@ -2838,13 +3234,13 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      setSalePaymentMethod('deposito');
-                      setSaleBankOrEntity('Banco Pichincha');
+                      setSalePaymentMethod("deposito");
+                      setSaleBankOrEntity("Banco Pichincha");
                     }}
                     className={`py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border transition-all ${
-                      salePaymentMethod === 'deposito'
-                        ? 'bg-amber-50 text-amber-700 border-amber-400 ring-2 ring-amber-500/20 shadow-xs'
-                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                      salePaymentMethod === "deposito"
+                        ? "bg-amber-50 text-amber-700 border-amber-400 ring-2 ring-amber-500/20 shadow-xs"
+                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
                     }`}
                   >
                     <Landmark className="w-4 h-4 text-amber-600" />
@@ -2857,38 +3253,80 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1 text-[11px]">
-                    {salePaymentMethod === 'efectivo'
-                      ? 'Punto de Cobro / Caja'
-                      : salePaymentMethod === 'tarjeta'
-                      ? 'Red / Terminal de Cobro'
-                      : 'Banco / Entidad Financiera'}
+                    {salePaymentMethod === "efectivo"
+                      ? "Punto de Cobro / Caja"
+                      : salePaymentMethod === "tarjeta"
+                        ? "Red / Terminal de Cobro"
+                        : "Banco / Entidad Financiera"}
                   </label>
                   <CustomSelect
                     options={
-                      salePaymentMethod === 'efectivo'
+                      salePaymentMethod === "efectivo"
                         ? [
-                            { value: 'Caja Principal (Campus Matriz)', label: 'Caja Principal (Campus Matriz)' },
-                            { value: 'Caja Ventanilla 1', label: 'Caja Ventanilla 1' },
-                            { value: 'Caja Campus Norte', label: 'Caja Campus Norte' },
-                            { value: 'Caja Campus Sur', label: 'Caja Campus Sur' },
+                            {
+                              value: "Caja Principal (Campus Matriz)",
+                              label: "Caja Principal (Campus Matriz)",
+                            },
+                            {
+                              value: "Caja Ventanilla 1",
+                              label: "Caja Ventanilla 1",
+                            },
+                            {
+                              value: "Caja Campus Norte",
+                              label: "Caja Campus Norte",
+                            },
+                            {
+                              value: "Caja Campus Sur",
+                              label: "Caja Campus Sur",
+                            },
                           ]
-                        : salePaymentMethod === 'tarjeta'
-                        ? [
-                            { value: 'Visa (Datafast)', label: 'Visa (Datafast)' },
-                            { value: 'Mastercard (Datafast)', label: 'Mastercard (Datafast)' },
-                            { value: 'Visa (Medianet)', label: 'Visa (Medianet)' },
-                            { value: 'Mastercard (Medianet)', label: 'Mastercard (Medianet)' },
-                            { value: 'Diners Club', label: 'Diners Club' },
-                            { value: 'Tarjeta Débito (Datafast)', label: 'Tarjeta Débito (Datafast)' },
-                          ]
-                        : [
-                            { value: 'Banco Pichincha', label: 'Banco Pichincha' },
-                            { value: 'Banco Guayaquil', label: 'Banco Guayaquil' },
-                            { value: 'Produbanco', label: 'Produbanco' },
-                            { value: 'Banco del Pacífico', label: 'Banco del Pacífico' },
-                            { value: 'Banco Internacional', label: 'Banco Internacional' },
-                            { value: 'Cooperativa JEP', label: 'Cooperativa JEP' },
-                          ]
+                        : salePaymentMethod === "tarjeta"
+                          ? [
+                              {
+                                value: "Visa (Datafast)",
+                                label: "Visa (Datafast)",
+                              },
+                              {
+                                value: "Mastercard (Datafast)",
+                                label: "Mastercard (Datafast)",
+                              },
+                              {
+                                value: "Visa (Medianet)",
+                                label: "Visa (Medianet)",
+                              },
+                              {
+                                value: "Mastercard (Medianet)",
+                                label: "Mastercard (Medianet)",
+                              },
+                              { value: "Diners Club", label: "Diners Club" },
+                              {
+                                value: "Tarjeta Débito (Datafast)",
+                                label: "Tarjeta Débito (Datafast)",
+                              },
+                            ]
+                          : [
+                              {
+                                value: "Banco Pichincha",
+                                label: "Banco Pichincha",
+                              },
+                              {
+                                value: "Banco Guayaquil",
+                                label: "Banco Guayaquil",
+                              },
+                              { value: "Produbanco", label: "Produbanco" },
+                              {
+                                value: "Banco del Pacífico",
+                                label: "Banco del Pacífico",
+                              },
+                              {
+                                value: "Banco Internacional",
+                                label: "Banco Internacional",
+                              },
+                              {
+                                value: "Cooperativa JEP",
+                                label: "Cooperativa JEP",
+                              },
+                            ]
                     }
                     value={saleBankOrEntity}
                     onChange={setSaleBankOrEntity}
@@ -2907,7 +3345,9 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                           const acordadoNum = parseFloat(precioAcordado) || 0;
                           const meses = Math.max(1, salePlazoMeses || 1);
                           const suggested = (acordadoNum / meses).toFixed(2);
-                          setSaleInitialPayAmount(suggested !== '0.00' ? suggested : '150');
+                          setSaleInitialPayAmount(
+                            suggested !== "0.00" ? suggested : "150",
+                          );
                         }
                       }}
                       className="w-4 h-4 rounded text-sky-600 focus:ring-sky-500 border-slate-300"
@@ -2934,26 +3374,28 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                         min="0.01"
                         placeholder="Ej: 150.00"
                         value={saleInitialPayAmount}
-                        onChange={(e) => setSaleInitialPayAmount(e.target.value)}
+                        onChange={(e) =>
+                          setSaleInitialPayAmount(e.target.value)
+                        }
                         className="w-full bg-white border border-emerald-300 rounded-lg px-2.5 py-2 text-slate-900 font-bold font-mono focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:outline-none"
                       />
                     </div>
                     <div>
                       <label className="block font-semibold text-emerald-900 mb-1 text-[11px]">
-                        {salePaymentMethod === 'efectivo'
-                          ? 'N° Recibo de Caja'
-                          : salePaymentMethod === 'tarjeta'
-                          ? 'N° Voucher / Autorización'
-                          : 'N° Transacción / Comprobante'}
+                        {salePaymentMethod === "efectivo"
+                          ? "N° Recibo de Caja"
+                          : salePaymentMethod === "tarjeta"
+                            ? "N° Voucher / Autorización"
+                            : "N° Transacción / Comprobante"}
                       </label>
                       <input
                         type="text"
                         placeholder={
-                          salePaymentMethod === 'efectivo'
-                            ? 'Ej: REC-00421'
-                            : salePaymentMethod === 'tarjeta'
-                            ? 'Ej: AUTH-882190'
-                            : 'Ej: TX-984120'
+                          salePaymentMethod === "efectivo"
+                            ? "Ej: REC-00421"
+                            : salePaymentMethod === "tarjeta"
+                              ? "Ej: AUTH-882190"
+                              : "Ej: TX-984120"
                         }
                         value={saleInitialTxNumber}
                         onChange={(e) => setSaleInitialTxNumber(e.target.value)}
@@ -2967,11 +3409,13 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                       Comprobante de pago (imagen o PDF)
                     </label>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <label
-                        className="cursor-pointer px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5 shadow-2xs"
-                      >
+                      <label className="cursor-pointer px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5 shadow-2xs">
                         <Upload className="w-3.5 h-3.5" />
-                        <span>{saleVoucherFileName ? 'Cambiar comprobante' : 'Subir comprobante'}</span>
+                        <span>
+                          {saleVoucherFileName
+                            ? "Cambiar comprobante"
+                            : "Subir comprobante"}
+                        </span>
                         <input
                           type="file"
                           accept="image/*,.pdf"
@@ -2991,16 +3435,46 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                       <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800 space-y-1">
                         <div className="flex items-center gap-1.5 font-bold text-emerald-900">
                           <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                          <span>Comprobante analizado con exito por Amazon Textract</span>
+                          <span>
+                            Comprobante analizado con exito por Amazon Textract
+                          </span>
                         </div>
                         <p className="text-[11px] text-emerald-700">
-                          Monto: <strong className="font-bold text-emerald-900">${Number(saleOcrExtracted.amount || 0).toFixed(2)}</strong>
-                          {saleOcrExtracted.bank && <> | Banco: <strong className="font-bold text-emerald-900">{saleOcrExtracted.bank}</strong></>}
-                          {saleOcrExtracted.date && <> | Fecha: <strong className="font-bold text-emerald-900">{saleOcrExtracted.date.slice(0, 10)}</strong></>}
-                          {saleOcrExtracted.reference && <> | Ref: <strong className="font-bold text-emerald-900">{saleOcrExtracted.reference}</strong></>}
+                          Monto:{" "}
+                          <strong className="font-bold text-emerald-900">
+                            ${Number(saleOcrExtracted.amount || 0).toFixed(2)}
+                          </strong>
+                          {saleOcrExtracted.bank && (
+                            <>
+                              {" "}
+                              | Banco:{" "}
+                              <strong className="font-bold text-emerald-900">
+                                {saleOcrExtracted.bank}
+                              </strong>
+                            </>
+                          )}
+                          {saleOcrExtracted.date && (
+                            <>
+                              {" "}
+                              | Fecha:{" "}
+                              <strong className="font-bold text-emerald-900">
+                                {saleOcrExtracted.date.slice(0, 10)}
+                              </strong>
+                            </>
+                          )}
+                          {saleOcrExtracted.reference && (
+                            <>
+                              {" "}
+                              | Ref:{" "}
+                              <strong className="font-bold text-emerald-900">
+                                {saleOcrExtracted.reference}
+                              </strong>
+                            </>
+                          )}
                         </p>
                         <p className="text-[10px] text-emerald-600">
-                          Valores precargados automaticamente. Puede editarlos antes de guardar.
+                          Valores precargados automaticamente. Puede editarlos
+                          antes de guardar.
                         </p>
                       </div>
                     )}
@@ -3010,7 +3484,9 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                         <div className="flex items-center justify-between p-2.5 bg-white border border-emerald-200 rounded-lg text-xs text-slate-700 shadow-2xs">
                           <div className="flex items-center gap-2 min-w-0">
                             <FileText className="w-4 h-4 text-emerald-600 shrink-0" />
-                            <span className="truncate font-medium">{saleVoucherFileName}</span>
+                            <span className="truncate font-medium">
+                              {saleVoucherFileName}
+                            </span>
                             <span className="text-[10px] text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-bold">
                               Adjunto
                             </span>
@@ -3045,7 +3521,9 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                         ) : (
                           <div className="p-3 bg-white border border-emerald-200 rounded-lg text-center text-xs text-emerald-800 font-medium flex items-center justify-center gap-2">
                             <FileText className="w-4 h-4 text-emerald-600" />
-                            <span>Documento PDF adjunto y listo para validación</span>
+                            <span>
+                              Documento PDF adjunto y listo para validación
+                            </span>
                           </div>
                         )}
                       </div>
@@ -3070,7 +3548,8 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
               {/* Modal Footer */}
               <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
                 <span className="text-[11px] text-slate-400">
-                  La venta creará la cuenta por cobrar y el cronograma de cuotas correspondientes.
+                  La venta creará la cuenta por cobrar y el cronograma de cuotas
+                  correspondientes.
                 </span>
                 <div className="flex items-center gap-2">
                   <button
@@ -3098,7 +3577,9 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
           <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full border border-slate-200 overflow-hidden">
             <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
-              <h2 className="text-sm font-bold text-slate-900">Registrar Nuevo Cliente</h2>
+              <h2 className="text-sm font-bold text-slate-900">
+                Registrar Nuevo Cliente
+              </h2>
               <button
                 type="button"
                 onClick={() => setIsQuickClientOpen(false)}
@@ -3107,49 +3588,74 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={handleQuickClientSubmit} className="p-5 space-y-3.5 text-xs">
+            <form
+              onSubmit={handleQuickClientSubmit}
+              className="p-5 space-y-3.5 text-xs"
+            >
               {quickClientError && (
                 <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
                   <span>{quickClientError}</span>
                 </div>
               )}
-              {([
-                ['cedula', 'Cédula / Identificación * (10 dígitos)', 'Ej: 1755841002'],
-                ['nombres', 'Nombres * (solo letras)', 'Ej: María José'],
-                ['apellidos', 'Apellidos * (solo letras)', 'Ej: Pérez Andrade'],
-                ['telefono', 'Teléfono', 'Ej: 0991234567'],
-                ['correo', 'Correo electrónico', 'Ej: alumno@correo.com'],
-              ] as const).map(([key, label, placeholder]) => (
+              {(
+                [
+                  [
+                    "cedula",
+                    "Cédula / Identificación * (10 dígitos)",
+                    "Ej: 1755841002",
+                  ],
+                  ["nombres", "Nombres * (solo letras)", "Ej: María José"],
+                  [
+                    "apellidos",
+                    "Apellidos * (solo letras)",
+                    "Ej: Pérez Andrade",
+                  ],
+                  ["telefono", "Teléfono", "Ej: 0991234567"],
+                  ["correo", "Correo electrónico", "Ej: alumno@correo.com"],
+                ] as const
+              ).map(([key, label, placeholder]) => (
                 <div key={key}>
                   <div className="flex items-center justify-between mb-1">
-                    <label className="block font-semibold text-slate-700">{label}</label>
-                    {key === 'cedula' && quickClient.cedula.length === 10 && (() => {
-                      const res = validateEcuadorianCedula(quickClient.cedula);
-                      return res.isValid ? (
-                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
-                          Válida · {res.province}
-                        </span>
-                      ) : (
-                        <span className="text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-md">
-                          Inválida
-                        </span>
-                      );
-                    })()}
+                    <label className="block font-semibold text-slate-700">
+                      {label}
+                    </label>
+                    {key === "cedula" &&
+                      quickClient.cedula.length === 10 &&
+                      (() => {
+                        const res = validateEcuadorianCedula(
+                          quickClient.cedula,
+                        );
+                        return res.isValid ? (
+                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+                            Válida · {res.province}
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-md">
+                            Inválida
+                          </span>
+                        );
+                      })()}
                   </div>
                   <input
                     type="text"
-                    maxLength={key === 'cedula' ? 10 : key === 'telefono' ? 15 : undefined}
+                    maxLength={
+                      key === "cedula"
+                        ? 10
+                        : key === "telefono"
+                          ? 15
+                          : undefined
+                    }
                     placeholder={placeholder}
                     value={quickClient[key]}
                     onChange={(e) => {
                       let val = e.target.value;
-                      if (key === 'cedula') {
-                        val = val.replace(/\D/g, '').slice(0, 10);
-                      } else if (key === 'nombres' || key === 'apellidos') {
-                        val = val.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/g, '');
-                      } else if (key === 'telefono') {
-                        val = val.replace(/[^\d+\s-]/g, '').slice(0, 15);
+                      if (key === "cedula") {
+                        val = val.replace(/\D/g, "").slice(0, 10);
+                      } else if (key === "nombres" || key === "apellidos") {
+                        val = val.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/g, "");
+                      } else if (key === "telefono") {
+                        val = val.replace(/[^\d+\s-]/g, "").slice(0, 15);
                       }
                       setQuickClient({ ...quickClient, [key]: val });
                     }}
@@ -3192,7 +3698,8 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                     Registrar Pago de Deuda (Módulo de Cobranzas)
                   </h2>
                   <p className="text-[11px] text-slate-300">
-                    Registre el abono o cancelación total del alumno con conciliación bancaria inmediata
+                    Registre el abono o cancelación total del alumno con
+                    conciliación bancaria inmediata
                   </p>
                 </div>
               </div>
@@ -3205,7 +3712,10 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
             </div>
 
             {/* Modal Body: Horizontal 2-Column Layout */}
-            <form onSubmit={handleRegisterPaymentSubmit} className="p-6 overflow-y-auto space-y-4 text-xs flex-1">
+            <form
+              onSubmit={handleRegisterPaymentSubmit}
+              className="p-6 overflow-y-auto space-y-4 text-xs flex-1"
+            >
               {paySuccessMsg && (
                 <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl font-bold flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
@@ -3223,7 +3733,6 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
               {/* Panel Contenedor Unificado con 2 Columnas Estructuradas */}
               <div className="bg-slate-50/70 p-5 rounded-2xl border border-slate-200 space-y-5">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
-                  
                   {/* COLUMNA IZQUIERDA: Contexto de Cuenta por Cobrar y Asistente OCR */}
                   <div className="space-y-4">
                     {/* Selector o Ficha del Alumno y Deuda */}
@@ -3239,7 +3748,9 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                               type="text"
                               placeholder="Buscar alumno por nombre o cédula..."
                               value={payModalClientSearch}
-                              onChange={(e) => setPayModalClientSearch(e.target.value)}
+                              onChange={(e) =>
+                                setPayModalClientSearch(e.target.value)
+                              }
                               className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:bg-white"
                             />
                           </div>
@@ -3250,22 +3761,33 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                                 key={c.id}
                                 onClick={() => {
                                   setPayModalClientId(c.id);
-                                  setPayModalClientSearch(`${c.nombres} ${c.apellidos}`);
-                                  const clientDebts = debts.filter(
-                                    (d) => d.clienteId === c.id && d.estado !== 'anulada'
+                                  setPayModalClientSearch(
+                                    `${c.nombres} ${c.apellidos}`,
                                   );
-                                  setPayModalDebtId(clientDebts[0]?.id || '');
-                                  const fin = clientDebts[0] ? getDebtFinancials(clientDebts[0].id) : null;
-                                  if (fin) setPayAmount(fin.saldoPendiente.toFixed(2));
+                                  const clientDebts = debts.filter(
+                                    (d) =>
+                                      d.clienteId === c.id &&
+                                      d.estado !== "anulada",
+                                  );
+                                  setPayModalDebtId(clientDebts[0]?.id || "");
+                                  const fin = clientDebts[0]
+                                    ? getDebtFinancials(clientDebts[0].id)
+                                    : null;
+                                  if (fin)
+                                    setPayAmount(fin.saldoPendiente.toFixed(2));
                                 }}
                                 className={`p-2 px-3 cursor-pointer flex justify-between text-xs transition-colors ${
                                   payModalClientId === c.id
-                                    ? 'bg-sky-50 font-bold text-slate-900'
-                                    : 'hover:bg-slate-50 text-slate-700'
+                                    ? "bg-sky-50 font-bold text-slate-900"
+                                    : "hover:bg-slate-50 text-slate-700"
                                 }`}
                               >
-                                <span>{c.nombres} {c.apellidos}</span>
-                                <span className="font-mono text-[10px] text-slate-400">{c.cedula}</span>
+                                <span>
+                                  {c.nombres} {c.apellidos}
+                                </span>
+                                <span className="font-mono text-[10px] text-slate-400">
+                                  {c.cedula}
+                                </span>
                               </div>
                             ))}
                           </div>
@@ -3282,11 +3804,13 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                           ) : (
                             <CustomSelect
                               options={debtsForSelectedPayClient.map((d) => {
-                                const pr = products.find((p) => p.id === d.productoId);
+                                const pr = products.find(
+                                  (p) => p.id === d.productoId,
+                                );
                                 const fin = getDebtFinancials(d.id);
                                 return {
                                   value: d.id,
-                                  label: `${pr?.nombre || d.productoId} (Saldo: $${fin?.saldoPendiente.toFixed(2) || '0.00'})`,
+                                  label: `${pr?.nombre || d.productoId} (Saldo: $${fin?.saldoPendiente.toFixed(2) || "0.00"})`,
                                   badge: d.estado,
                                 };
                               })}
@@ -3294,7 +3818,8 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                               onChange={(val) => {
                                 setPayModalDebtId(val);
                                 const fin = getDebtFinancials(val);
-                                if (fin) setPayAmount(fin.saldoPendiente.toFixed(2));
+                                if (fin)
+                                  setPayAmount(fin.saldoPendiente.toFixed(2));
                               }}
                               className="w-full"
                             />
@@ -3305,8 +3830,12 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                       /* Ficha informativa cuando se pulsó 'Pagar' directamente en una fila */
                       (() => {
                         const fin = getDebtFinancials(debtToPay.id);
-                        const cl = clients.find((c) => c.id === debtToPay.clienteId);
-                        const pr = products.find((p) => p.id === debtToPay.productoId);
+                        const cl = clients.find(
+                          (c) => c.id === debtToPay.clienteId,
+                        );
+                        const pr = products.find(
+                          (p) => p.id === debtToPay.productoId,
+                        );
                         return (
                           <div className="p-4 bg-white border border-slate-200 rounded-xl shadow-2xs space-y-3">
                             <div className="flex justify-between items-start">
@@ -3315,9 +3844,13 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                                   Cuenta por Cobrar
                                 </span>
                                 <h3 className="font-bold text-slate-900 text-sm">
-                                  {cl ? `${cl.nombres} ${cl.apellidos}` : debtToPay.clienteId}
+                                  {cl
+                                    ? `${cl.nombres} ${cl.apellidos}`
+                                    : debtToPay.clienteId}
                                 </h3>
-                                <span className="font-mono text-sky-700 text-xs">C.I: {cl?.cedula}</span>
+                                <span className="font-mono text-sky-700 text-xs">
+                                  C.I: {cl?.cedula}
+                                </span>
                               </div>
                               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200 uppercase">
                                 ID: {debtToPay.id}
@@ -3327,30 +3860,49 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                             <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80 space-y-1.5 text-xs">
                               <div className="flex justify-between text-slate-600">
                                 <span>Programa Adquirido:</span>
-                                <strong className="text-slate-900 truncate max-w-[200px]">{pr?.nombre || debtToPay.productoId}</strong>
+                                <strong className="text-slate-900 truncate max-w-[200px]">
+                                  {pr?.nombre || debtToPay.productoId}
+                                </strong>
                               </div>
                               <div className="flex justify-between text-slate-600">
                                 <span>Precio Acordado Total:</span>
-                                <span className="font-mono font-bold text-slate-900">${debtToPay.precioAcordado.toFixed(2)}</span>
-                              </div>
-                              <div className="flex justify-between border-t border-slate-200 pt-1.5">
-                                <span className="text-emerald-700 font-semibold">Total Ya Abonado:</span>
-                                <span className="font-mono font-bold text-emerald-700">
-                                  ${fin?.validPaymentsTotal.toFixed(2) || '0.00'}
+                                <span className="font-mono font-bold text-slate-900">
+                                  ${debtToPay.precioAcordado.toFixed(2)}
                                 </span>
                               </div>
                               <div className="flex justify-between border-t border-slate-200 pt-1.5">
-                                <span className="text-amber-800 font-bold">Saldo Pendiente Actual:</span>
+                                <span className="text-emerald-700 font-semibold">
+                                  Total Ya Abonado:
+                                </span>
+                                <span className="font-mono font-bold text-emerald-700">
+                                  $
+                                  {fin?.validPaymentsTotal.toFixed(2) || "0.00"}
+                                </span>
+                              </div>
+                              <div className="flex justify-between border-t border-slate-200 pt-1.5">
+                                <span className="text-amber-800 font-bold">
+                                  Saldo Pendiente Actual:
+                                </span>
                                 <span className="font-mono font-black text-sm text-amber-700">
-                                  ${fin?.saldoPendiente.toFixed(2) || '0.00'}
+                                  ${fin?.saldoPendiente.toFixed(2) || "0.00"}
                                 </span>
                               </div>
                             </div>
 
                             {debtToPay.diaCorte && (
                               <div className="text-[11px] text-slate-500 flex items-center justify-between px-1">
-                                <span>Día de Corte Mensual: <strong>Día {debtToPay.diaCorte}</strong></span>
-                                <span>Plazo: <strong>{debtToPay.plazoMeses ? `${debtToPay.plazoMeses} meses` : 'Directo'}</strong></span>
+                                <span>
+                                  Día de Corte Mensual:{" "}
+                                  <strong>Día {debtToPay.diaCorte}</strong>
+                                </span>
+                                <span>
+                                  Plazo:{" "}
+                                  <strong>
+                                    {debtToPay.plazoMeses
+                                      ? `${debtToPay.plazoMeses} meses`
+                                      : "Directo"}
+                                  </strong>
+                                </span>
                               </div>
                             )}
                           </div>
@@ -3367,11 +3919,13 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                             Comprobante de Pago (Voucher / Recibo)
                           </span>
                         </div>
-                        <label
-                          className="cursor-pointer px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold transition-colors shrink-0 shadow-2xs inline-flex items-center gap-1.5"
-                        >
+                        <label className="cursor-pointer px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold transition-colors shrink-0 shadow-2xs inline-flex items-center gap-1.5">
                           <Upload className="w-3.5 h-3.5" />
-                          <span>{payUploadedFileName ? 'Cambiar Archivo' : 'Adjuntar Voucher (PDF / Img)'}</span>
+                          <span>
+                            {payUploadedFileName
+                              ? "Cambiar Archivo"
+                              : "Adjuntar Voucher (PDF / Img)"}
+                          </span>
                           <input
                             type="file"
                             accept="image/*,.pdf"
@@ -3383,7 +3937,8 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
 
                       <div className="flex items-center justify-between text-[11px] text-slate-500">
                         <span>
-                          Amazon Textract lee automaticamente banco, monto, fecha y referencia del comprobante.
+                          Amazon Textract lee automaticamente banco, monto,
+                          fecha y referencia del comprobante.
                         </span>
                         {isPayOcrScanning && (
                           <div className="flex items-center gap-1.5 text-sky-600 font-semibold text-xs">
@@ -3398,13 +3953,24 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                           <div className="space-y-0.5">
                             <p className="font-bold">
-                              Comprobante analizado con exito por Amazon Textract
+                              Comprobante analizado con exito por Amazon
+                              Textract
                             </p>
                             <p className="text-slate-600 text-[11px]">
-                              Monto: <strong>${payOcrExtracted.amount ? Number(payOcrExtracted.amount).toFixed(2) : payAmount}</strong> | Banco: <strong>{payBank}</strong> | Fecha: <strong>{payDate}</strong> | Ref: <strong>{payTxNumber || 'Sin ref'}</strong>
+                              Monto:{" "}
+                              <strong>
+                                $
+                                {payOcrExtracted.amount
+                                  ? Number(payOcrExtracted.amount).toFixed(2)
+                                  : payAmount}
+                              </strong>{" "}
+                              | Banco: <strong>{payBank}</strong> | Fecha:{" "}
+                              <strong>{payDate}</strong> | Ref:{" "}
+                              <strong>{payTxNumber || "Sin ref"}</strong>
                             </p>
                             <p className="text-[10px] text-slate-500">
-                              Valores precargados automaticamente. Puede editarlos antes de confirmar el pago.
+                              Valores precargados automaticamente. Puede
+                              editarlos antes de confirmar el pago.
                             </p>
                           </div>
                         </div>
@@ -3416,7 +3982,9 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                           <div className="flex items-center justify-between p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700">
                             <div className="flex items-center gap-2 min-w-0">
                               <FileText className="w-4 h-4 text-sky-600 shrink-0" />
-                              <span className="truncate font-medium">{payUploadedFileName}</span>
+                              <span className="truncate font-medium">
+                                {payUploadedFileName}
+                              </span>
                               <span className="text-[10px] text-teal-800 bg-teal-50 px-2 py-0.5 rounded border border-teal-200 font-bold">
                                 Adjunto
                               </span>
@@ -3448,7 +4016,8 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                             </div>
                           ) : (
                             <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-center text-xs text-slate-600">
-                              Documento PDF adjunto correctamente listo para auditoría.
+                              Documento PDF adjunto correctamente listo para
+                              auditoría.
                             </div>
                           )}
                         </div>
@@ -3461,7 +4030,10 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                       <div className="p-2.5 bg-amber-50/80 border border-amber-200 rounded-lg text-[11px] text-amber-900 flex items-start gap-2">
                         <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                         <div>
-                          <strong>Control de Conciliación:</strong> Al guardar, este registro pasa a estado <strong>En Comprobación</strong>. La deuda no se extingue hasta la validación con el extracto bancario.
+                          <strong>Control de Conciliación:</strong> Al guardar,
+                          este registro pasa a estado{" "}
+                          <strong>En Comprobación</strong>. La deuda no se
+                          extingue hasta la validación con el extracto bancario.
                         </div>
                       </div>
                     </div>
@@ -3511,11 +4083,11 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                         <button
                           type="button"
-                          onClick={() => handlePayMethodChange('transferencia')}
+                          onClick={() => handlePayMethodChange("transferencia")}
                           className={`py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border transition-all ${
-                            payMethod === 'transferencia'
-                              ? 'bg-blue-50 text-blue-700 border-blue-400 ring-2 ring-blue-500/20 shadow-xs'
-                              : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-white'
+                            payMethod === "transferencia"
+                              ? "bg-blue-50 text-blue-700 border-blue-400 ring-2 ring-blue-500/20 shadow-xs"
+                              : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-white"
                           }`}
                         >
                           <ArrowLeftRight className="w-4 h-4 text-blue-600" />
@@ -3523,11 +4095,11 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => handlePayMethodChange('efectivo')}
+                          onClick={() => handlePayMethodChange("efectivo")}
                           className={`py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border transition-all ${
-                            payMethod === 'efectivo'
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-400 ring-2 ring-emerald-500/20 shadow-xs'
-                              : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-white'
+                            payMethod === "efectivo"
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-400 ring-2 ring-emerald-500/20 shadow-xs"
+                              : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-white"
                           }`}
                         >
                           <Banknote className="w-4 h-4 text-emerald-600" />
@@ -3535,11 +4107,11 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => handlePayMethodChange('tarjeta')}
+                          onClick={() => handlePayMethodChange("tarjeta")}
                           className={`py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border transition-all ${
-                            payMethod === 'tarjeta'
-                              ? 'bg-sky-50 text-sky-700 border-sky-400 ring-2 ring-sky-500/20 shadow-xs'
-                              : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-white'
+                            payMethod === "tarjeta"
+                              ? "bg-sky-50 text-sky-700 border-sky-400 ring-2 ring-sky-500/20 shadow-xs"
+                              : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-white"
                           }`}
                         >
                           <CreditCard className="w-4 h-4 text-sky-600" />
@@ -3547,11 +4119,11 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => handlePayMethodChange('deposito')}
+                          onClick={() => handlePayMethodChange("deposito")}
                           className={`py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border transition-all ${
-                            payMethod === 'deposito'
-                              ? 'bg-amber-50 text-amber-700 border-amber-400 ring-2 ring-amber-500/20 shadow-xs'
-                              : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-white'
+                            payMethod === "deposito"
+                              ? "bg-amber-50 text-amber-700 border-amber-400 ring-2 ring-amber-500/20 shadow-xs"
+                              : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-white"
                           }`}
                         >
                           <Landmark className="w-4 h-4 text-amber-600" />
@@ -3564,41 +4136,92 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label className="block font-semibold text-slate-700 mb-1 text-xs">
-                          {payMethod === 'efectivo'
-                            ? 'Caja / Punto de Cobro'
-                            : payMethod === 'tarjeta'
-                            ? 'Red / Terminal'
-                            : 'Banco Origen / Entidad'}
+                          {payMethod === "efectivo"
+                            ? "Caja / Punto de Cobro"
+                            : payMethod === "tarjeta"
+                              ? "Red / Terminal"
+                              : "Banco Origen / Entidad"}
                         </label>
                         <CustomSelect
                           options={
-                            payMethod === 'efectivo'
+                            payMethod === "efectivo"
                               ? [
-                                  { value: 'Caja Principal (Campus Matriz)', label: 'Caja Principal (Campus Matriz)' },
-                                  { value: 'Caja Ventanilla 1', label: 'Caja Ventanilla 1' },
-                                  { value: 'Caja Campus Norte', label: 'Caja Campus Norte' },
-                                  { value: 'Caja Campus Sur', label: 'Caja Campus Sur' },
+                                  {
+                                    value: "Caja Principal (Campus Matriz)",
+                                    label: "Caja Principal (Campus Matriz)",
+                                  },
+                                  {
+                                    value: "Caja Ventanilla 1",
+                                    label: "Caja Ventanilla 1",
+                                  },
+                                  {
+                                    value: "Caja Campus Norte",
+                                    label: "Caja Campus Norte",
+                                  },
+                                  {
+                                    value: "Caja Campus Sur",
+                                    label: "Caja Campus Sur",
+                                  },
                                 ]
-                              : payMethod === 'tarjeta'
-                              ? [
-                                  { value: 'Visa (Datafast)', label: 'Visa (Datafast)' },
-                                  { value: 'Mastercard (Datafast)', label: 'Mastercard (Datafast)' },
-                                  { value: 'Visa (Medianet)', label: 'Visa (Medianet)' },
-                                  { value: 'Mastercard (Medianet)', label: 'Mastercard (Medianet)' },
-                                  { value: 'Diners Club', label: 'Diners Club' },
-                                  { value: 'American Express', label: 'American Express' },
-                                  { value: 'Tarjeta Débito (Datafast)', label: 'Tarjeta Débito (Datafast)' },
-                                ]
-                              : [
-                                  { value: 'Banco Pichincha', label: 'Banco Pichincha' },
-                                  { value: 'Banco Guayaquil', label: 'Banco Guayaquil' },
-                                  { value: 'Banco del Pacífico', label: 'Banco del Pacífico' },
-                                  { value: 'Produbanco', label: 'Produbanco' },
-                                  { value: 'Banco Internacional', label: 'Banco Internacional' },
-                                  { value: 'Cooperativa JEP', label: 'Cooperativa JEP' },
-                                  { value: 'PayPal', label: 'PayPal' },
-                                  { value: 'PayPhone', label: 'PayPhone' },
-                                ]
+                              : payMethod === "tarjeta"
+                                ? [
+                                    {
+                                      value: "Visa (Datafast)",
+                                      label: "Visa (Datafast)",
+                                    },
+                                    {
+                                      value: "Mastercard (Datafast)",
+                                      label: "Mastercard (Datafast)",
+                                    },
+                                    {
+                                      value: "Visa (Medianet)",
+                                      label: "Visa (Medianet)",
+                                    },
+                                    {
+                                      value: "Mastercard (Medianet)",
+                                      label: "Mastercard (Medianet)",
+                                    },
+                                    {
+                                      value: "Diners Club",
+                                      label: "Diners Club",
+                                    },
+                                    {
+                                      value: "American Express",
+                                      label: "American Express",
+                                    },
+                                    {
+                                      value: "Tarjeta Débito (Datafast)",
+                                      label: "Tarjeta Débito (Datafast)",
+                                    },
+                                  ]
+                                : [
+                                    {
+                                      value: "Banco Pichincha",
+                                      label: "Banco Pichincha",
+                                    },
+                                    {
+                                      value: "Banco Guayaquil",
+                                      label: "Banco Guayaquil",
+                                    },
+                                    {
+                                      value: "Banco del Pacífico",
+                                      label: "Banco del Pacífico",
+                                    },
+                                    {
+                                      value: "Produbanco",
+                                      label: "Produbanco",
+                                    },
+                                    {
+                                      value: "Banco Internacional",
+                                      label: "Banco Internacional",
+                                    },
+                                    {
+                                      value: "Cooperativa JEP",
+                                      label: "Cooperativa JEP",
+                                    },
+                                    { value: "PayPal", label: "PayPal" },
+                                    { value: "PayPhone", label: "PayPhone" },
+                                  ]
                           }
                           value={payBank}
                           onChange={setPayBank}
@@ -3607,24 +4230,24 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                       </div>
                       <div>
                         <label className="block font-semibold text-slate-700 mb-1 text-xs">
-                          {payMethod === 'efectivo'
-                            ? 'N° Recibo de Caja'
-                            : payMethod === 'tarjeta'
-                            ? 'N° Autorización / Lote'
-                            : payMethod === 'deposito'
-                            ? 'N° Papeleta de Depósito'
-                            : 'N° Transacción / Comprobante'}
+                          {payMethod === "efectivo"
+                            ? "N° Recibo de Caja"
+                            : payMethod === "tarjeta"
+                              ? "N° Autorización / Lote"
+                              : payMethod === "deposito"
+                                ? "N° Papeleta de Depósito"
+                                : "N° Transacción / Comprobante"}
                         </label>
                         <input
                           type="text"
                           placeholder={
-                            payMethod === 'efectivo'
-                              ? 'Ej: REC-00421'
-                              : payMethod === 'tarjeta'
-                              ? 'Ej: AUTH-882190'
-                              : payMethod === 'deposito'
-                              ? 'Ej: DEP-451208'
-                              : 'Ej: TX-984120'
+                            payMethod === "efectivo"
+                              ? "Ej: REC-00421"
+                              : payMethod === "tarjeta"
+                                ? "Ej: AUTH-882190"
+                                : payMethod === "deposito"
+                                  ? "Ej: DEP-451208"
+                                  : "Ej: TX-984120"
                           }
                           value={payTxNumber}
                           onChange={(e) => setPayTxNumber(e.target.value)}
@@ -3652,7 +4275,10 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                 {/* Fila Inferior Completa: Observaciones / Justificación Contable */}
                 <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
                   <label className="block font-semibold text-slate-700 mb-1 text-xs">
-                    Observaciones / Justificación Contable <span className="font-normal text-slate-400">(Opcional)</span>
+                    Observaciones / Justificación Contable{" "}
+                    <span className="font-normal text-slate-400">
+                      (Opcional)
+                    </span>
                   </label>
                   <textarea
                     rows={2}
@@ -3667,7 +4293,8 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
               {/* Modal Footer */}
               <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
                 <span className="text-[11px] text-slate-400">
-                  El pago ingresará automáticamente a la bitácora de auditoría y conciliación.
+                  El pago ingresará automáticamente a la bitácora de auditoría y
+                  conciliación.
                 </span>
                 <div className="flex items-center gap-2">
                   <button
@@ -3718,8 +4345,12 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
             <div className="p-5 overflow-y-auto space-y-4 text-xs">
               {(() => {
                 const fin = getDebtFinancials(debtForHistory.id);
-                const cl = clients.find((c) => c.id === debtForHistory.clienteId);
-                const pr = products.find((p) => p.id === debtForHistory.productoId);
+                const cl = clients.find(
+                  (c) => c.id === debtForHistory.clienteId,
+                );
+                const pr = products.find(
+                  (p) => p.id === debtForHistory.productoId,
+                );
                 const isPaid = (fin?.saldoPendiente || 0) <= 0.001;
                 const delay = getDebtDelayInfo(debtForHistory);
 
@@ -3727,27 +4358,43 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                   <div className="space-y-3">
                     <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <span className="text-[10px] text-slate-400 uppercase font-semibold block">Alumno</span>
-                        <span className="font-bold text-slate-900 text-sm">
-                          {cl ? `${cl.nombres} ${cl.apellidos}` : debtForHistory.clienteId}
+                        <span className="text-[10px] text-slate-400 uppercase font-semibold block">
+                          Alumno
                         </span>
-                        <span className="text-slate-500 block text-[11px] font-mono">C.I: {cl?.cedula}</span>
+                        <span className="font-bold text-slate-900 text-sm">
+                          {cl
+                            ? `${cl.nombres} ${cl.apellidos}`
+                            : debtForHistory.clienteId}
+                        </span>
+                        <span className="text-slate-500 block text-[11px] font-mono">
+                          C.I: {cl?.cedula}
+                        </span>
                       </div>
 
                       <div>
-                        <span className="text-[10px] text-slate-400 uppercase font-semibold block">Programa</span>
-                        <span className="font-semibold text-slate-800">{pr?.nombre || debtForHistory.productoId}</span>
-                        <span className="text-slate-500 block text-[11px]">Acordado: ${debtForHistory.precioAcordado.toFixed(2)}</span>
+                        <span className="text-[10px] text-slate-400 uppercase font-semibold block">
+                          Programa
+                        </span>
+                        <span className="font-semibold text-slate-800">
+                          {pr?.nombre || debtForHistory.productoId}
+                        </span>
+                        <span className="text-slate-500 block text-[11px]">
+                          Acordado: ${debtForHistory.precioAcordado.toFixed(2)}
+                        </span>
                       </div>
 
                       <div className="text-right">
-                        <span className="text-[10px] text-slate-400 uppercase font-semibold block">Saldo Actual</span>
+                        <span className="text-[10px] text-slate-400 uppercase font-semibold block">
+                          Saldo Actual
+                        </span>
                         {isPaid ? (
                           <span className="font-bold text-emerald-700 text-sm flex items-center justify-end gap-1">
                             <CheckCircle2 className="w-4 h-4" /> Pagado ($0.00)
                           </span>
                         ) : (
-                          <span className={`text-sm font-bold ${delay.isOverdue ? 'text-rose-700 font-extrabold' : 'text-amber-700'}`}>
+                          <span
+                            className={`text-sm font-bold ${delay.isOverdue ? "text-rose-700 font-extrabold" : "text-amber-700"}`}
+                          >
                             ${fin?.saldoPendiente.toFixed(2)}
                           </span>
                         )}
@@ -3760,23 +4407,35 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                     {/* Términos de Pago & Retrasos */}
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
                       <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
-                        <span className="text-slate-900 font-bold block">Plazo Diferido</span>
+                        <span className="text-slate-900 font-bold block">
+                          Plazo Diferido
+                        </span>
                         <span className="text-slate-700 font-medium">
-                          {debtForHistory.plazoMeses ? `${debtForHistory.plazoMeses} Meses diferidos` : 'No especificado (Directo)'}
+                          {debtForHistory.plazoMeses
+                            ? `${debtForHistory.plazoMeses} Meses diferidos`
+                            : "No especificado (Directo)"}
                         </span>
                       </div>
                       <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
-                        <span className="text-slate-900 font-bold block">Día de Corte Mensual</span>
+                        <span className="text-slate-900 font-bold block">
+                          Día de Corte Mensual
+                        </span>
                         <span className="text-slate-700 font-medium">
-                          {debtForHistory.diaCorte ? `Día ${debtForHistory.diaCorte} de cada mes` : 'Fecha de vencimiento estándar'}
+                          {debtForHistory.diaCorte
+                            ? `Día ${debtForHistory.diaCorte} de cada mes`
+                            : "Fecha de vencimiento estándar"}
                         </span>
                       </div>
-                      <div className={`p-2.5 rounded-xl border ${
-                        delay.isOverdue && !isPaid
-                          ? 'bg-rose-50 border-rose-200 text-rose-900'
-                          : 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                      }`}>
-                        <span className="font-bold block">Estado de Cobranza</span>
+                      <div
+                        className={`p-2.5 rounded-xl border ${
+                          delay.isOverdue && !isPaid
+                            ? "bg-rose-50 border-rose-200 text-rose-900"
+                            : "bg-emerald-50 border-emerald-200 text-emerald-900"
+                        }`}
+                      >
+                        <span className="font-bold block">
+                          Estado de Cobranza
+                        </span>
                         <span className="font-semibold flex items-center gap-1">
                           {delay.isOverdue && !isPaid ? (
                             <>
@@ -3799,48 +4458,62 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                     </div>
 
                     {/* Desglose de Cuotas si existen */}
-                    {debtForHistory.cuotas && debtForHistory.cuotas.length > 0 && (
-                      <div className="border border-slate-200 rounded-xl overflow-hidden">
-                        <div className="p-2 bg-slate-50 border-b border-slate-200 font-bold text-slate-800 text-[11px] flex justify-between items-center">
-                          <span>Cronograma de Cuotas Acordadas</span>
-                          <span className="text-slate-400 font-normal">Corte: Día {debtForHistory.diaCorte}</span>
-                        </div>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 p-2.5 bg-white">
-                          {debtForHistory.cuotas.map((c) => {
-                            const isVencida = c.fechaVencimiento < todayStr && !isPaid;
-                            return (
-                              <div
-                                key={c.numero}
-                                className={`p-2 rounded-lg border text-center ${
-                                  isPaid
-                                    ? 'bg-emerald-50/50 border-emerald-200'
-                                    : isVencida
-                                    ? 'bg-rose-50 border-rose-300'
-                                    : 'bg-slate-50 border-slate-200'
-                                }`}
-                              >
-                                <div className="text-[10px] font-bold text-slate-700">Cuota #{c.numero}</div>
-                                <div className="font-mono font-extrabold text-xs text-slate-900">
-                                  ${c.monto.toFixed(2)}
-                                </div>
-                                <div className="text-[9px] font-mono text-slate-500">{c.fechaVencimiento}</div>
-                                <div className="mt-1">
-                                  <span className={`text-[9px] px-1.5 py-0.2 rounded-full font-bold ${
+                    {debtForHistory.cuotas &&
+                      debtForHistory.cuotas.length > 0 && (
+                        <div className="border border-slate-200 rounded-xl overflow-hidden">
+                          <div className="p-2 bg-slate-50 border-b border-slate-200 font-bold text-slate-800 text-[11px] flex justify-between items-center">
+                            <span>Cronograma de Cuotas Acordadas</span>
+                            <span className="text-slate-400 font-normal">
+                              Corte: Día {debtForHistory.diaCorte}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 p-2.5 bg-white">
+                            {debtForHistory.cuotas.map((c) => {
+                              const isVencida =
+                                c.fechaVencimiento < todayStr && !isPaid;
+                              return (
+                                <div
+                                  key={c.numero}
+                                  className={`p-2 rounded-lg border text-center ${
                                     isPaid
-                                      ? 'bg-emerald-100 text-emerald-800'
+                                      ? "bg-emerald-50/50 border-emerald-200"
                                       : isVencida
-                                      ? 'bg-rose-200 text-rose-900'
-                                      : 'bg-slate-200 text-slate-700'
-                                  }`}>
-                                    {isPaid ? 'Cubierta' : isVencida ? 'Vencida' : 'Pendiente'}
-                                  </span>
+                                        ? "bg-rose-50 border-rose-300"
+                                        : "bg-slate-50 border-slate-200"
+                                  }`}
+                                >
+                                  <div className="text-[10px] font-bold text-slate-700">
+                                    Cuota #{c.numero}
+                                  </div>
+                                  <div className="font-mono font-extrabold text-xs text-slate-900">
+                                    ${c.monto.toFixed(2)}
+                                  </div>
+                                  <div className="text-[9px] font-mono text-slate-500">
+                                    {c.fechaVencimiento}
+                                  </div>
+                                  <div className="mt-1">
+                                    <span
+                                      className={`text-[9px] px-1.5 py-0.2 rounded-full font-bold ${
+                                        isPaid
+                                          ? "bg-emerald-100 text-emerald-800"
+                                          : isVencida
+                                            ? "bg-rose-200 text-rose-900"
+                                            : "bg-slate-200 text-slate-700"
+                                      }`}
+                                    >
+                                      {isPaid
+                                        ? "Cubierta"
+                                        : isVencida
+                                          ? "Vencida"
+                                          : "Pendiente"}
+                                    </span>
+                                  </div>
                                 </div>
-                              </div>
-                            );
-                          })}
+                              );
+                            })}
+                          </div>
                         </div>
-                      </div>
-                    )}
+                      )}
                   </div>
                 );
               })()}
@@ -3854,15 +4527,20 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                 </h3>
 
                 {(() => {
-                  const debtPayments = payments.filter((p) => p.deudaId === debtForHistory.id);
+                  const debtPayments = payments.filter(
+                    (p) => p.deudaId === debtForHistory.id,
+                  );
 
                   if (debtPayments.length === 0) {
                     return (
                       <div className="text-center py-8 border-2 border-dashed border-slate-200 rounded-xl p-4 bg-slate-50">
                         <CreditCard className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                        <p className="font-semibold text-slate-700">No hay pagos registrados aún para esta deuda</p>
+                        <p className="font-semibold text-slate-700">
+                          No hay pagos registrados aún para esta deuda
+                        </p>
                         <p className="text-slate-400 text-[11px] mt-0.5">
-                          Puedes registrar el primer pago con el botón directo de pago.
+                          Puedes registrar el primer pago con el botón directo
+                          de pago.
                         </p>
                         {canPay && (
                           <button
@@ -3896,75 +4574,99 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                           {debtPayments.map((p) => {
-                            const isAnulado = p.estadoRegistro === 'anulado';
+                            const isAnulado = p.estadoRegistro === "anulado";
                             return (
-                              <tr key={p.id} className={isAnulado ? 'bg-rose-50/50 text-slate-400' : 'hover:bg-slate-50'}>
-                                <td className="p-2.5 font-medium whitespace-nowrap">{p.fechaPago}</td>
-                                <td className={`p-2.5 font-bold font-mono whitespace-nowrap ${isAnulado ? 'line-through text-slate-400' : 'text-emerald-700'}`}>
+                              <tr
+                                key={p.id}
+                                className={
+                                  isAnulado
+                                    ? "bg-rose-50/50 text-slate-400"
+                                    : "hover:bg-slate-50"
+                                }
+                              >
+                                <td className="p-2.5 font-medium whitespace-nowrap">
+                                  {p.fechaPago}
+                                </td>
+                                <td
+                                  className={`p-2.5 font-bold font-mono whitespace-nowrap ${isAnulado ? "line-through text-slate-400" : "text-emerald-700"}`}
+                                >
                                   ${p.monto.toFixed(2)}
                                 </td>
                                 <td className="p-2.5 whitespace-nowrap">
                                   <div className="flex items-center gap-1.5">
-                                    {p.metodo === 'transferencia' && (
+                                    {p.metodo === "transferencia" && (
                                       <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
                                         <ArrowLeftRight className="w-3 h-3" />
                                         Transferencia
                                       </span>
                                     )}
-                                    {p.metodo === 'efectivo' && (
+                                    {p.metodo === "efectivo" && (
                                       <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                         <Banknote className="w-3 h-3" />
                                         Efectivo
                                       </span>
                                     )}
-                                    {p.metodo === 'tarjeta' && (
+                                    {p.metodo === "tarjeta" && (
                                       <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
                                         <CreditCard className="w-3 h-3" />
                                         Tarjeta
                                       </span>
                                     )}
-                                    {p.metodo === 'deposito' && (
+                                    {p.metodo === "deposito" && (
                                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
                                         <Landmark className="w-3 h-3" />
                                         Depósito
                                       </span>
                                     )}
-                                    {p.metodo !== 'transferencia' && p.metodo !== 'efectivo' && p.metodo !== 'tarjeta' && p.metodo !== 'deposito' && (
-                                      <span className="capitalize text-slate-700 text-[11px] font-medium">{p.metodo}</span>
-                                    )}
+                                    {p.metodo !== "transferencia" &&
+                                      p.metodo !== "efectivo" &&
+                                      p.metodo !== "tarjeta" &&
+                                      p.metodo !== "deposito" && (
+                                        <span className="capitalize text-slate-700 text-[11px] font-medium">
+                                          {p.metodo}
+                                        </span>
+                                      )}
                                   </div>
-                                  {p.bancoOrigen && <span className="text-[10px] text-slate-400 block mt-0.5">{p.bancoOrigen}</span>}
+                                  {p.bancoOrigen && (
+                                    <span className="text-[10px] text-slate-400 block mt-0.5">
+                                      {p.bancoOrigen}
+                                    </span>
+                                  )}
                                 </td>
                                 <td className="p-2.5 font-mono text-slate-600 whitespace-nowrap">
-                                  {p.numeroTransaccion || 'S/N'}
+                                  {p.numeroTransaccion || "S/N"}
                                 </td>
                                 <td className="p-2.5 whitespace-nowrap">
                                   <span
                                     className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
                                       isAnulado
-                                        ? 'bg-rose-50 text-rose-700 border-rose-200'
-                                        : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                        ? "bg-rose-50 text-rose-700 border-rose-200"
+                                        : "bg-emerald-50 text-emerald-700 border-emerald-200"
                                     }`}
                                   >
-                                    {isAnulado ? 'Anulado' : 'Registrado'}
+                                    {isAnulado ? "Anulado" : "Registrado"}
                                   </span>
                                 </td>
                                 <td className="p-2.5 whitespace-nowrap">
                                   <span
                                     className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
-                                      p.estadoConciliacion.includes('conciliado')
-                                        ? 'bg-sky-50 text-sky-700 border-sky-200'
-                                        : 'bg-amber-50 text-amber-700 border-amber-200'
+                                      p.estadoConciliacion.includes(
+                                        "conciliado",
+                                      )
+                                        ? "bg-sky-50 text-sky-700 border-sky-200"
+                                        : "bg-amber-50 text-amber-700 border-amber-200"
                                     }`}
                                   >
-                                    {p.estadoConciliacion.replace('_', ' ')}
+                                    {p.estadoConciliacion.replace("_", " ")}
                                   </span>
                                 </td>
                                 <td className="p-2.5 text-right whitespace-nowrap">
                                   <div className="flex items-center justify-end gap-1">
                                     {!isAnulado && (
                                       <button
-                                        onClick={() => handlePrintPaymentReceipt(p)}
+                                        onClick={() =>
+                                          handlePrintPaymentReceipt(p)
+                                        }
                                         className="p-1 hover:bg-sky-100 rounded text-sky-600 hover:text-sky-800 transition-colors"
                                         title="Generar e imprimir recibo oficial de este abono"
                                       >
@@ -4066,13 +4768,18 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
 
             <div className="p-6 overflow-y-auto space-y-6 text-xs bg-slate-50/40">
               {(() => {
-                const fin = getDebtFinancials(debtForInvoice.id);
-                const cl = clients.find((c) => c.id === debtForInvoice.clienteId);
-                const pr = products.find((p) => p.id === debtForInvoice.productoId);
-                const debtPayments = payments.filter(
-                  (p) => p.deudaId === debtForInvoice.id && p.estadoRegistro !== 'anulado'
+                const cl = clients.find(
+                  (c) => c.id === debtForInvoice.clienteId,
                 );
-                const invoiceNumber = `FAC-2026-${debtForInvoice.id.replace('deb-', '')}`;
+                const pr = products.find(
+                  (p) => p.id === debtForInvoice.productoId,
+                );
+                const debtPayments = payments.filter(
+                  (p) =>
+                    p.deudaId === debtForInvoice.id &&
+                    p.estadoRegistro !== "anulado",
+                );
+                const invoiceNumber = `FAC-2026-${debtForInvoice.id.replace("deb-", "")}`;
 
                 return (
                   <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
@@ -4086,7 +4793,8 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                           </h1>
                         </div>
                         <p className="text-[11px] text-slate-500">
-                          R.U.C.: 1792458901001 • Resolución Ministerial N° 458-2024
+                          R.U.C.: 1792458901001 • Resolución Ministerial N°
+                          458-2024
                         </p>
                         <p className="text-[11px] text-slate-500">
                           Av. Amazonas N24-196 y Luis Cordero • Quito, Ecuador
@@ -4104,7 +4812,8 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                           Fecha: {debtForInvoice.fechaAdquisicion}
                         </span>
                         <div className="mt-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold border border-emerald-200 text-[10px]">
-                          <CheckCircle2 className="w-3 h-3" /> CANCELADA (PAGADA)
+                          <CheckCircle2 className="w-3 h-3" /> CANCELADA
+                          (PAGADA)
                         </div>
                       </div>
                     </div>
@@ -4116,10 +4825,12 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                           Adquiriente / Alumno:
                         </span>
                         <span className="font-bold text-slate-900 text-sm block">
-                          {cl ? `${cl.nombres} ${cl.apellidos}` : debtForInvoice.clienteId}
+                          {cl
+                            ? `${cl.nombres} ${cl.apellidos}`
+                            : debtForInvoice.clienteId}
                         </span>
                         <span className="text-slate-500 text-[11px] font-mono">
-                          Cédula / Identificación: {cl?.cedula || 'N/A'}
+                          Cédula / Identificación: {cl?.cedula || "N/A"}
                         </span>
                       </div>
                       <div>
@@ -4127,10 +4838,10 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                           Contacto:
                         </span>
                         <span className="text-slate-700 text-xs block">
-                          Correo: {cl?.correo || 'Sin correo registrado'}
+                          Correo: {cl?.correo || "Sin correo registrado"}
                         </span>
                         <span className="text-slate-700 text-xs block">
-                          Teléfono: {cl?.telefono || '+593 99 876 5432'}
+                          Teléfono: {cl?.telefono || "+593 99 876 5432"}
                         </span>
                       </div>
                     </div>
@@ -4140,10 +4851,14 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                       <table className="w-full text-xs">
                         <thead className="bg-slate-100 text-slate-600 font-semibold border-b border-slate-200">
                           <tr>
-                            <th className="p-2.5 text-left">Descripción del Programa</th>
+                            <th className="p-2.5 text-left">
+                              Descripción del Programa
+                            </th>
                             <th className="p-2.5 text-right">Precio Nominal</th>
                             <th className="p-2.5 text-right">Beca / Ajuste</th>
-                            <th className="p-2.5 text-right">Precio Acordado</th>
+                            <th className="p-2.5 text-right">
+                              Precio Acordado
+                            </th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -4151,14 +4866,19 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                             <td className="p-2.5 font-medium text-slate-800">
                               {pr?.nombre || debtForInvoice.productoId}
                               <span className="block text-[10px] text-slate-400">
-                                {pr?.descripcion || 'Programa de formación técnica'}
+                                {pr?.descripcion ||
+                                  "Programa de formación técnica"}
                               </span>
                             </td>
                             <td className="p-2.5 text-right tabular-nums text-slate-400 line-through">
                               ${debtForInvoice.precioNominalAplicado.toFixed(2)}
                             </td>
                             <td className="p-2.5 text-right tabular-nums text-sky-600 font-semibold">
-                              -${(debtForInvoice.precioNominalAplicado - debtForInvoice.precioAcordado).toFixed(2)}
+                              -$
+                              {(
+                                debtForInvoice.precioNominalAplicado -
+                                debtForInvoice.precioAcordado
+                              ).toFixed(2)}
                             </td>
                             <td className="p-2.5 text-right tabular-nums font-bold text-slate-900">
                               ${debtForInvoice.precioAcordado.toFixed(2)}
@@ -4167,7 +4887,10 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                         </tbody>
                         <tfoot className="border-t-2 border-slate-200 font-bold bg-slate-50/50">
                           <tr>
-                            <td colSpan={3} className="p-2.5 text-right text-slate-600">
+                            <td
+                              colSpan={3}
+                              className="p-2.5 text-right text-slate-600"
+                            >
                               Subtotal Acordado:
                             </td>
                             <td className="p-2.5 text-right font-mono text-slate-900">
@@ -4175,7 +4898,10 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                             </td>
                           </tr>
                           <tr>
-                            <td colSpan={3} className="p-2.5 text-right text-slate-600">
+                            <td
+                              colSpan={3}
+                              className="p-2.5 text-right text-slate-600"
+                            >
                               IVA Educación (0%):
                             </td>
                             <td className="p-2.5 text-right font-mono text-slate-500">
@@ -4183,7 +4909,10 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                             </td>
                           </tr>
                           <tr className="border-t border-slate-200 text-sm">
-                            <td colSpan={3} className="p-2.5 text-right font-extrabold text-slate-900">
+                            <td
+                              colSpan={3}
+                              className="p-2.5 text-right font-extrabold text-slate-900"
+                            >
                               TOTAL FACTURA CANCELADA:
                             </td>
                             <td className="p-2.5 text-right font-extrabold font-mono text-emerald-700">
@@ -4191,7 +4920,10 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                             </td>
                           </tr>
                           <tr>
-                            <td colSpan={3} className="p-2.5 text-right text-slate-600">
+                            <td
+                              colSpan={3}
+                              className="p-2.5 text-right text-slate-600"
+                            >
                               Saldo Restante:
                             </td>
                             <td className="p-2.5 text-right font-extrabold font-mono text-emerald-700">
@@ -4209,11 +4941,18 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                       </span>
                       <div className="space-y-1 text-[11px] text-emerald-800">
                         {debtPayments.map((p, idx) => (
-                          <div key={p.id} className="flex justify-between border-b border-emerald-100/60 pb-0.5 last:border-none">
+                          <div
+                            key={p.id}
+                            className="flex justify-between border-b border-emerald-100/60 pb-0.5 last:border-none"
+                          >
                             <span>
-                              Pago #{idx + 1} ({p.fechaPago}) - {p.metodo} ({p.bancoOrigen || 'Banco'}) Transacción: {p.numeroTransaccion || 'S/N'}
+                              Pago #{idx + 1} ({p.fechaPago}) - {p.metodo} (
+                              {p.bancoOrigen || "Banco"}) Transacción:{" "}
+                              {p.numeroTransaccion || "S/N"}
                             </span>
-                            <span className="font-mono font-bold">${p.monto.toFixed(2)}</span>
+                            <span className="font-mono font-bold">
+                              ${p.monto.toFixed(2)}
+                            </span>
                           </div>
                         ))}
                       </div>
@@ -4236,7 +4975,9 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    alert('La factura ha sido descargada en formato PDF como comprobante oficial.');
+                    alert(
+                      "La factura ha sido descargada en formato PDF como comprobante oficial.",
+                    );
                   }}
                   className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold text-xs inline-flex items-center gap-1.5 transition-colors shadow-2xs"
                 >
@@ -4263,7 +5004,9 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
             <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-rose-600 text-white">
               <div className="flex items-center gap-2">
                 <Ban className="w-5 h-5" />
-                <h2 className="text-sm font-bold">Anulación de Pago Registrado</h2>
+                <h2 className="text-sm font-bold">
+                  Anulación de Pago Registrado
+                </h2>
               </div>
               <button
                 onClick={() => setPaymentToCancel(null)}
@@ -4273,7 +5016,10 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
               </button>
             </div>
 
-            <form onSubmit={handleCancelPaymentSubmit} className="p-5 space-y-3.5 text-xs">
+            <form
+              onSubmit={handleCancelPaymentSubmit}
+              className="p-5 space-y-3.5 text-xs"
+            >
               {cancelError && (
                 <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
@@ -4284,16 +5030,22 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
                 <div className="flex justify-between font-bold text-slate-900">
                   <span>Pago ID: {paymentToCancel.id}</span>
-                  <span className="font-mono text-rose-700 font-bold">${paymentToCancel.monto.toFixed(2)}</span>
+                  <span className="font-mono text-rose-700 font-bold">
+                    ${paymentToCancel.monto.toFixed(2)}
+                  </span>
                 </div>
                 <div className="text-[11px] text-slate-500">
-                  Transacción: {paymentToCancel.numeroTransaccion || 'S/N'} • Fecha: {paymentToCancel.fechaPago}
+                  Transacción: {paymentToCancel.numeroTransaccion || "S/N"} •
+                  Fecha: {paymentToCancel.fechaPago}
                 </div>
               </div>
 
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
-                  Motivo detallado de anulación <span className="text-rose-500">* (Obligatorio para auditoría)</span>
+                  Motivo detallado de anulación{" "}
+                  <span className="text-rose-500">
+                    * (Obligatorio para auditoría)
+                  </span>
                 </label>
                 <textarea
                   required
@@ -4371,7 +5123,8 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                       Subir archivo CSV de aspirantes y matrículas
                     </h3>
                     <p className="text-slate-500 mt-1 max-w-md mx-auto">
-                      Permite importar alumnos, indicando precio acordado con corrección previa antes de confirmar en PostgreSQL.
+                      Permite importar alumnos, indicando precio acordado con
+                      corrección previa antes de confirmar en PostgreSQL.
                     </p>
                   </div>
                   <label className="cursor-pointer px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-xl font-semibold shadow-xs transition-colors inline-flex items-center gap-2">
@@ -4389,10 +5142,12 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-slate-900">
-                      2. Vista previa y corrección de errores antes de confirmar:
+                      2. Vista previa y corrección de errores antes de
+                      confirmar:
                     </span>
                     <span className="text-[11px] text-slate-500">
-                      Detectados <strong>{importPreviewList.length}</strong> registros
+                      Detectados <strong>{importPreviewList.length}</strong>{" "}
+                      registros
                     </span>
                   </div>
 
@@ -4411,7 +5166,11 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                         {importPreviewList.map((item, idx) => (
                           <tr
                             key={idx}
-                            className={item.hasError ? 'bg-rose-50/70 text-rose-900' : 'hover:bg-slate-50'}
+                            className={
+                              item.hasError
+                                ? "bg-rose-50/70 text-rose-900"
+                                : "hover:bg-slate-50"
+                            }
                           >
                             <td className="p-2.5 font-mono">{item.cedula}</td>
                             <td className="p-2.5 font-semibold">
@@ -4430,22 +5189,29 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                                 type="number"
                                 step="0.01"
                                 value={item.precioAcordado}
-                                onChange={(e) => handleFixPreviewItem(idx, parseFloat(e.target.value) || 0)}
+                                onChange={(e) =>
+                                  handleFixPreviewItem(
+                                    idx,
+                                    parseFloat(e.target.value) || 0,
+                                  )
+                                }
                                 className={`w-24 px-2 py-1 rounded border font-mono font-bold ${
                                   item.hasError
-                                    ? 'border-rose-400 bg-white text-rose-700'
-                                    : 'border-slate-300 bg-white text-slate-900'
+                                    ? "border-rose-400 bg-white text-rose-700"
+                                    : "border-slate-300 bg-white text-slate-900"
                                 }`}
                               />
                             </td>
                             <td className="p-2.5">
                               {item.hasError ? (
                                 <span className="text-rose-600 font-semibold flex items-center gap-1">
-                                  <AlertTriangle className="w-3.5 h-3.5" /> {item.errorMsg}
+                                  <AlertTriangle className="w-3.5 h-3.5" />{" "}
+                                  {item.errorMsg}
                                 </span>
                               ) : (
                                 <span className="text-emerald-700 font-semibold flex items-center gap-1">
-                                  <CheckCircle2 className="w-3.5 h-3.5" /> Válido para crear deuda
+                                  <CheckCircle2 className="w-3.5 h-3.5" />{" "}
+                                  Válido para crear deuda
                                 </span>
                               )}
                             </td>
@@ -4456,8 +5222,9 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                   </div>
 
                   <p className="text-[11px] text-slate-500">
-                    Puedes editar directamente el precio acordado en la tabla de vista previa.
-                    Al confirmar, se generarán las deudas y el evento quedará registrado en la Auditoría.
+                    Puedes editar directamente el precio acordado en la tabla de
+                    vista previa. Al confirmar, se generarán las deudas y el
+                    evento quedará registrado en la Auditoría.
                   </p>
                 </div>
               )}

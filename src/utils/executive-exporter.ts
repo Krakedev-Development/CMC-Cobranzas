@@ -1,4 +1,4 @@
-import ExcelJS from 'exceljs';
+import ExcelJS from "exceljs";
 
 /**
  * Utilidad ejecutiva de exportación de reportes corporativos a Excel (.xlsx) y PDF
@@ -6,13 +6,13 @@ import ExcelJS from 'exceljs';
  */
 
 async function getLogoBase64(): Promise<string | null> {
-  if (typeof window === 'undefined') return null;
+  if (typeof window === "undefined") return null;
   const paths = [
-    '/assets/clear-minds-consultores-transparent.png',
+    "/assets/clear-minds-consultores-transparent.png",
     `${window.location.origin}/assets/clear-minds-consultores-transparent.png`,
-    '/assets/clear-minds-nav-dark-logo.png',
-    '/assets/clear-minds-isotipo-transparent.png',
-    '/assets/clear-minds-horizontal-logo.png',
+    "/assets/clear-minds-nav-dark-logo.png",
+    "/assets/clear-minds-isotipo-transparent.png",
+    "/assets/clear-minds-horizontal-logo.png",
   ];
   for (const p of paths) {
     try {
@@ -35,55 +35,64 @@ async function getLogoBase64(): Promise<string | null> {
 
 export function isExplicitTextColumn(header: string): boolean {
   if (!header) return false;
-  const h = header.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const h = header
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
   return (
-    h.includes('cedula') ||
-    h.includes('ruc') ||
-    h.includes('identifica') ||
-    h.includes('telefono') ||
-    h.includes('celular') ||
-    h.includes('cuenta') ||
-    h.includes('factura') ||
-    h.includes('comprobante') ||
-    h.includes('recibo') ||
-    h.includes('referencia') ||
-    h.includes('codigo') ||
-    h.includes('secuencia') ||
-    h.includes('id') ||
-    h.includes('fecha') ||
-    h.includes('hora') ||
-    h.includes('dia') ||
-    h.includes('plazo') ||
-    h.includes('cuota') ||
-    h.includes('estado') ||
-    h.includes('archivo') ||
-    h.includes('observacion')
+    h.includes("cedula") ||
+    h.includes("ruc") ||
+    h.includes("identifica") ||
+    h.includes("telefono") ||
+    h.includes("celular") ||
+    h.includes("cuenta") ||
+    h.includes("factura") ||
+    h.includes("comprobante") ||
+    h.includes("recibo") ||
+    h.includes("referencia") ||
+    h.includes("codigo") ||
+    h.includes("secuencia") ||
+    h.includes("id") ||
+    h.includes("fecha") ||
+    h.includes("hora") ||
+    h.includes("dia") ||
+    h.includes("plazo") ||
+    h.includes("cuota") ||
+    h.includes("estado") ||
+    h.includes("archivo") ||
+    h.includes("observacion")
   );
 }
 
 export function isMonetaryColumn(header: string): boolean {
   if (!header) return false;
-  const h = header.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const h = header
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
   return (
-    h.includes('monto') ||
-    h.includes('precio') ||
-    h.includes('valor') ||
-    h.includes('saldo') ||
-    h.includes('total') ||
-    h.includes('abono') ||
-    h.includes('deuda') ||
-    h.includes('subtotal') ||
-    h.includes('iva') ||
-    h.includes('acumulado') ||
-    h.includes('ingreso') ||
-    h.includes('egreso') ||
-    h.includes('pago')
+    h.includes("monto") ||
+    h.includes("precio") ||
+    h.includes("valor") ||
+    h.includes("saldo") ||
+    h.includes("total") ||
+    h.includes("abono") ||
+    h.includes("deuda") ||
+    h.includes("subtotal") ||
+    h.includes("iva") ||
+    h.includes("acumulado") ||
+    h.includes("ingreso") ||
+    h.includes("egreso") ||
+    h.includes("pago")
   );
 }
 
-function parseNumericValue(val: any, header?: string): { isNumber: boolean; num: number; formatted: string } {
-  if (val === null || val === undefined || val === '') {
-    return { isNumber: false, num: 0, formatted: '-' };
+function parseNumericValue(
+  val: unknown,
+  header?: string,
+): { isNumber: boolean; num: number; formatted: string } {
+  if (val === null || val === undefined || val === "") {
+    return { isNumber: false, num: 0, formatted: "-" };
   }
 
   // Si la columna es explicitamente de texto (cedula, RUC, telefono, cuenta, factura), nunca parsear como numero
@@ -99,22 +108,34 @@ function parseNumericValue(val: any, header?: string): { isNumber: boolean; num:
     return { isNumber: false, num: 0, formatted: str };
   }
 
-  if (typeof val === 'number') {
+  if (typeof val === "number") {
     return {
       isNumber: true,
       num: val,
-      formatted: val.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+      formatted: val.toLocaleString("es-EC", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }),
     };
   }
 
   // Quitar simbolos de dolar o separadores para comprobar si es un numero monetario
-  const clean = str.replace(/^\$\s*/, '').replace(/\./g, '').replace(',', '.');
+  const clean = str
+    .replace(/^\$\s*/, "")
+    .replace(/\./g, "")
+    .replace(",", ".");
   const parsed = parseFloat(clean);
-  if (!isNaN(parsed) && /^[-+]?\$?\s*\d+([.,]\d{2})?$/.test(str.replace(/\s+/g, ''))) {
+  if (
+    !isNaN(parsed) &&
+    /^[-+]?\$?\s*\d+([.,]\d{2})?$/.test(str.replace(/\s+/g, ""))
+  ) {
     return {
       isNumber: true,
       num: parsed,
-      formatted: parsed.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+      formatted: parsed.toLocaleString("es-EC", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }),
     };
   }
   return { isNumber: false, num: 0, formatted: str };
@@ -126,21 +147,33 @@ export async function exportExecutiveExcel(
   headers: string[],
   rows: (string | number | undefined | null)[][],
   subtitle?: string,
-  username?: string
+  username?: string,
 ): Promise<void> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'Clear Minds Consultores - CMC Cobranzas';
-  workbook.lastModifiedBy = username || 'Sofía Supervisora';
+  workbook.creator = "Clear Minds Consultores - CMC Cobranzas";
+  workbook.lastModifiedBy = username || "Sofía Supervisora";
   workbook.created = new Date();
   workbook.modified = new Date();
 
   // Nombre de hoja descriptivo (máximo 31 caracteres)
-  const isCobrosReport = title.toLowerCase().includes('historial') && title.toLowerCase().includes('cobro');
-  const currentMonth = new Date().toLocaleDateString('es-EC', { month: 'long', year: 'numeric' });
-  const sheetName = isCobrosReport ? 'Noviembre 2026' : (currentMonth.charAt(0).toUpperCase() + currentMonth.slice(1)).slice(0, 31);
+  const isCobrosReport =
+    title.toLowerCase().includes("historial") &&
+    title.toLowerCase().includes("cobro");
+  const currentMonth = new Date().toLocaleDateString("es-EC", {
+    month: "long",
+    year: "numeric",
+  });
+  const sheetName = isCobrosReport
+    ? "Noviembre 2026"
+    : (currentMonth.charAt(0).toUpperCase() + currentMonth.slice(1)).slice(
+        0,
+        31,
+      );
   const worksheet = workbook.addWorksheet(sheetName, {
-    views: [{ showGridLines: true, state: 'frozen', ySplit: isCobrosReport ? 6 : 5 }],
-    properties: { tabColor: { argb: 'FF00A3E0' } }, // Color Cyan corporativo Clear Minds
+    views: [
+      { showGridLines: true, state: "frozen", ySplit: isCobrosReport ? 6 : 5 },
+    ],
+    properties: { tabColor: { argb: "FF00A3E0" } }, // Color Cyan corporativo Clear Minds
   });
 
   // 1. Limpiar lienzo de cabecera en filas 1 a 4 para unificar el cuadro blanco corporativo sin líneas de cuadrícula
@@ -149,26 +182,29 @@ export async function exportExecutiveExcel(
     for (let c = 1; c <= headerColsCount; c++) {
       const cell = worksheet.getCell(r, c);
       cell.fill = {
-        type: 'pattern',
-        pattern: 'solid',
-        fgColor: { argb: 'FFFFFFFF' },
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FFFFFFFF" },
       };
       cell.border = {};
     }
   }
 
   // 2. Columna contigua inteligente para el bloque de Título y Metadatos
-  const firstColHeader = (headers[0] || '').toLowerCase();
-  const isFirstColWide = firstColHeader.includes('id') || firstColHeader.includes('codigo') || firstColHeader.includes('secuencia');
-  const titleCol = isFirstColWide ? 'B' : 'D';
+  const firstColHeader = (headers[0] || "").toLowerCase();
+  const isFirstColWide =
+    firstColHeader.includes("id") ||
+    firstColHeader.includes("codigo") ||
+    firstColHeader.includes("secuencia");
+  const titleCol = isFirstColWide ? "B" : "D";
 
   const logoData = await getLogoBase64();
-  if (logoData && logoData.includes('base64,')) {
+  if (logoData && logoData.includes("base64,")) {
     try {
-      const base64Pure = logoData.split('base64,')[1];
+      const base64Pure = logoData.split("base64,")[1];
       const imageId = workbook.addImage({
         base64: base64Pure,
-        extension: 'png',
+        extension: "png",
       });
       // Centrado exacto del logo en la mitad del cuadro blanco (vertical y horizontalmente)
       const colOffset = isFirstColWide ? 0.16 : 0.65;
@@ -177,7 +213,7 @@ export async function exportExecutiveExcel(
       worksheet.addImage(imageId, {
         tl: { col: colOffset, row: rowOffset },
         ext: { width: 192, height: 60 },
-        editAs: 'oneCell',
+        editAs: "oneCell",
       });
     } catch {
       // Respaldo de texto si la imagen tuviera algún fallo
@@ -186,33 +222,58 @@ export async function exportExecutiveExcel(
 
   // Si no hay logo o como respaldo, texto de marca en A1:B3
   if (!logoData) {
-    worksheet.mergeCells('A1:B2');
-    const brandCell = worksheet.getCell('A1');
-    brandCell.value = 'Clear Minds';
-    brandCell.font = { name: 'Segoe UI', size: 16, bold: true, color: { argb: 'FF00A3E0' } };
-    worksheet.mergeCells('A3:B3');
-    const brandSub = worksheet.getCell('A3');
-    brandSub.value = 'CONSULTORES';
-    brandSub.font = { name: 'Segoe UI', size: 9, bold: true, color: { argb: 'FF2C3E50' } };
+    worksheet.mergeCells("A1:B2");
+    const brandCell = worksheet.getCell("A1");
+    brandCell.value = "Clear Minds";
+    brandCell.font = {
+      name: "Segoe UI",
+      size: 16,
+      bold: true,
+      color: { argb: "FF00A3E0" },
+    };
+    worksheet.mergeCells("A3:B3");
+    const brandSub = worksheet.getCell("A3");
+    brandSub.value = "CONSULTORES";
+    brandSub.font = {
+      name: "Segoe UI",
+      size: 9,
+      bold: true,
+      color: { argb: "FF2C3E50" },
+    };
   }
 
   const titleCell = worksheet.getCell(`${titleCol}1`);
   titleCell.value = title;
-  titleCell.font = { name: 'Segoe UI', size: 14, bold: true, color: { argb: 'FF0F172A' } };
+  titleCell.font = {
+    name: "Segoe UI",
+    size: 14,
+    bold: true,
+    color: { argb: "FF0F172A" },
+  };
 
   const subCell = worksheet.getCell(`${titleCol}2`);
-  subCell.value = subtitle || `Periodo: ${currentMonth} · Saldo según registros contables y cobranza`;
-  subCell.font = { name: 'Segoe UI', size: 10, italic: false, color: { argb: 'FF475569' } };
+  subCell.value =
+    subtitle ||
+    `Periodo: ${currentMonth} · Saldo según registros contables y cobranza`;
+  subCell.font = {
+    name: "Segoe UI",
+    size: 10,
+    italic: false,
+    color: { argb: "FF475569" },
+  };
 
   const metaCell = worksheet.getCell(`${titleCol}3`);
-  const dateStr = new Date().toLocaleDateString('es-EC', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
+  const dateStr = new Date().toLocaleDateString("es-EC", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
   });
-  const timeStr = new Date().toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' });
-  metaCell.value = `Generado el ${dateStr} ${timeStr} por ${username || 'Sofía Supervisora'} · CMC Cobranzas`;
-  metaCell.font = { name: 'Segoe UI', size: 9, color: { argb: 'FF64748B' } };
+  const timeStr = new Date().toLocaleTimeString("es-EC", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  metaCell.value = `Generado el ${dateStr} ${timeStr} por ${username || "Sofía Supervisora"} · CMC Cobranzas`;
+  metaCell.font = { name: "Segoe UI", size: 9, color: { argb: "FF64748B" } };
 
   // Espaciado de filas de encabezado idéntico a la plantilla ejecutiva del supervisor:
   worksheet.getRow(1).height = 26; // Fila 1: Título
@@ -226,24 +287,33 @@ export async function exportExecutiveExcel(
   headers.forEach((h, idx) => {
     const cell = headerRow.getCell(idx + 1);
     cell.value = h;
-    cell.font = { name: 'Segoe UI', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+    cell.font = {
+      name: "Segoe UI",
+      size: 10,
+      bold: true,
+      color: { argb: "FFFFFFFF" },
+    };
     cell.fill = {
-      type: 'pattern',
-      pattern: 'solid',
-      fgColor: { argb: 'FF13103C' }, // Midnight Navy idéntico a la imagen del supervisor
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FF13103C" }, // Midnight Navy idéntico a la imagen del supervisor
     };
     cell.alignment = {
-      vertical: 'middle',
-      horizontal: h.toLowerCase().includes('monto') || h.toLowerCase().includes('precio') || h.toLowerCase().includes('valor') || h.toLowerCase().includes('saldo')
-        ? 'right'
-        : 'left',
+      vertical: "middle",
+      horizontal:
+        h.toLowerCase().includes("monto") ||
+        h.toLowerCase().includes("precio") ||
+        h.toLowerCase().includes("valor") ||
+        h.toLowerCase().includes("saldo")
+          ? "right"
+          : "left",
       wrapText: false,
     };
     cell.border = {
-      top: { style: 'thin', color: { argb: 'FF2D2B55' } },
-      bottom: { style: 'medium', color: { argb: 'FF00A3E0' } }, // Acento cian en el borde inferior
-      left: { style: 'thin', color: { argb: 'FF2D2B55' } },
-      right: { style: 'thin', color: { argb: 'FF2D2B55' } },
+      top: { style: "thin", color: { argb: "FF2D2B55" } },
+      bottom: { style: "medium", color: { argb: "FF00A3E0" } }, // Acento cian en el borde inferior
+      left: { style: "thin", color: { argb: "FF2D2B55" } },
+      right: { style: "thin", color: { argb: "FF2D2B55" } },
     };
   });
 
@@ -253,23 +323,45 @@ export async function exportExecutiveExcel(
   if (isCobrosReport) {
     const r6 = worksheet.getRow(6);
     r6.height = 22;
-    worksheet.mergeCells('A6:I6');
-    const labelCell = worksheet.getCell('A6');
-    labelCell.value = 'Acumulado al 31/10/2026';
-    labelCell.font = { name: 'Segoe UI', size: 9.5, bold: true, color: { argb: 'FF0F172A' } };
-    labelCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEEF2FF' } };
-    labelCell.alignment = { vertical: 'middle', horizontal: 'left' };
+    worksheet.mergeCells("A6:I6");
+    const labelCell = worksheet.getCell("A6");
+    labelCell.value = "Acumulado al 31/10/2026";
+    labelCell.font = {
+      name: "Segoe UI",
+      size: 9.5,
+      bold: true,
+      color: { argb: "FF0F172A" },
+    };
+    labelCell.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FFEEF2FF" },
+    };
+    labelCell.alignment = { vertical: "middle", horizontal: "left" };
 
     for (let c = 2; c <= 9; c++) {
-      r6.getCell(c).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEEF2FF' } };
+      r6.getCell(c).fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FFEEF2FF" },
+      };
     }
 
-    const valCell = worksheet.getCell('J6');
+    const valCell = worksheet.getCell("J6");
     valCell.value = 18640.0;
     valCell.numFmt = '#,##0.00;-#,##0.00;"-"';
-    valCell.font = { name: 'Segoe UI', size: 9.5, bold: true, color: { argb: 'FF0F172A' } };
-    valCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEEF2FF' } };
-    valCell.alignment = { vertical: 'middle', horizontal: 'right' };
+    valCell.font = {
+      name: "Segoe UI",
+      size: 9.5,
+      bold: true,
+      color: { argb: "FF0F172A" },
+    };
+    valCell.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FFEEF2FF" },
+    };
+    valCell.alignment = { vertical: "middle", horizontal: "right" };
     currentRowIdx = 7;
   }
 
@@ -283,61 +375,78 @@ export async function exportExecutiveExcel(
 
     row.forEach((val, cIdx) => {
       const colNum = cIdx + 1;
-      const headerName = headers[cIdx] || '';
+      const headerName = headers[cIdx] || "";
       const cell = rowObj.getCell(colNum);
       const isTextCol = isExplicitTextColumn(headerName);
       const isMoneyCol = isMonetaryColumn(headerName);
       const parsed = parseNumericValue(val, headerName);
 
-      const isNegative = typeof val === 'number' && val < 0;
-      const isCancellation = typeof val === 'string' && (val.toLowerCase().includes('anula') || val.startsWith('-'));
-      const isColNumeric = !isTextCol && (isMoneyCol || parsed.isNumber) && parsed.isNumber;
+      const isNegative = typeof val === "number" && val < 0;
+      const isCancellation =
+        typeof val === "string" &&
+        (val.toLowerCase().includes("anula") || val.startsWith("-"));
+      const isColNumeric =
+        !isTextCol && (isMoneyCol || parsed.isNumber) && parsed.isNumber;
 
       if (isCobrosReport && cIdx === 9) {
         // Fórmula dinámica real de Excel para columna Acumulado: =J6+I7, =J7+I8, etc.
         cell.value = { formula: `=J${currentRowIdx - 1}+I${currentRowIdx}` };
         cell.numFmt = '#,##0.00;-#,##0.00;"-"';
-        cell.alignment = { vertical: 'middle', horizontal: 'right' };
+        cell.alignment = { vertical: "middle", horizontal: "right" };
       } else if (isColNumeric) {
         cell.value = parsed.num;
-        cell.numFmt = '#,##0.00';
-        cell.alignment = { vertical: 'middle', horizontal: 'right' };
+        cell.numFmt = "#,##0.00";
+        cell.alignment = { vertical: "middle", horizontal: "right" };
         columnSums[colNum] = (columnSums[colNum] || 0) + parsed.num;
         isNumericColumn[colNum] = true;
       } else {
-        const textVal = val !== undefined && val !== null ? String(val) : '-';
+        const textVal = val !== undefined && val !== null ? String(val) : "-";
         cell.value = textVal;
-        cell.numFmt = '@'; // Formato de TEXTO explícito en Excel para preservar ceros a la izquierda y evitar formato numérico en cédulas
+        cell.numFmt = "@"; // Formato de TEXTO explícito en Excel para preservar ceros a la izquierda y evitar formato numérico en cédulas
         cell.alignment = {
-          vertical: 'middle',
-          horizontal: isTextCol || textVal.match(/^\d{2}[/-]\d{2}[/-]\d{2,4}/) || textVal.startsWith('REC-') || textVal.startsWith('ANU-') || textVal.startsWith('001-')
-            ? 'center'
-            : 'left',
+          vertical: "middle",
+          horizontal:
+            isTextCol ||
+            textVal.match(/^\d{2}[/-]\d{2}[/-]\d{2,4}/) ||
+            textVal.startsWith("REC-") ||
+            textVal.startsWith("ANU-") ||
+            textVal.startsWith("001-")
+              ? "center"
+              : "left",
         };
       }
 
       // Estilo condicional: rosado tenue y rojo para anulaciones o valores negativos
       if (isNegative || isCancellation) {
-        cell.font = { name: 'Segoe UI', size: 9.5, color: { argb: 'FFDC2626' }, bold: true };
+        cell.font = {
+          name: "Segoe UI",
+          size: 9.5,
+          color: { argb: "FFDC2626" },
+          bold: true,
+        };
         cell.fill = {
-          type: 'pattern',
-          pattern: 'solid',
-          fgColor: { argb: 'FFFEF2F2' },
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: "FFFEF2F2" },
         };
       } else {
-        cell.font = { name: 'Segoe UI', size: 9.5, color: { argb: 'FF0F172A' } };
+        cell.font = {
+          name: "Segoe UI",
+          size: 9.5,
+          color: { argb: "FF0F172A" },
+        };
         cell.fill = {
-          type: 'pattern',
-          pattern: 'solid',
-          fgColor: { argb: isEven ? 'FFFFFFFF' : 'FFF8FAFC' },
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: isEven ? "FFFFFFFF" : "FFF8FAFC" },
         };
       }
 
       cell.border = {
-        top: { style: 'thin', color: { argb: 'FFE2E8F0' } },
-        bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } },
-        left: { style: 'thin', color: { argb: 'FFE2E8F0' } },
-        right: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+        top: { style: "thin", color: { argb: "FFE2E8F0" } },
+        bottom: { style: "thin", color: { argb: "FFE2E8F0" } },
+        left: { style: "thin", color: { argb: "FFE2E8F0" } },
+        right: { style: "thin", color: { argb: "FFE2E8F0" } },
       };
     });
 
@@ -352,51 +461,78 @@ export async function exportExecutiveExcel(
   for (let c = 1; c <= totalColCount; c++) {
     const cell = totalRow.getCell(c);
     cell.fill = {
-      type: 'pattern',
-      pattern: 'solid',
-      fgColor: { argb: 'FFEEF2FF' }, // Lavanda ejecutivo suave idéntico a la captura
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FFEEF2FF" }, // Lavanda ejecutivo suave idéntico a la captura
     };
     cell.border = {
-      top: { style: 'thin', color: { argb: 'FF4338CA' } },
-      bottom: { style: 'double', color: { argb: 'FF4338CA' } }, // Doble línea inferior contable
-      left: { style: 'thin', color: { argb: 'FFE0E7FF' } },
-      right: { style: 'thin', color: { argb: 'FFE0E7FF' } },
+      top: { style: "thin", color: { argb: "FF4338CA" } },
+      bottom: { style: "double", color: { argb: "FF4338CA" } }, // Doble línea inferior contable
+      left: { style: "thin", color: { argb: "FFE0E7FF" } },
+      right: { style: "thin", color: { argb: "FFE0E7FF" } },
     };
 
     if (c === 1) {
       if (isCobrosReport) {
-        const cobrosCount = rows.filter((r) => typeof r[8] === 'number' && (r[8] as number) >= 0).length;
-        const anulCount = rows.filter((r) => typeof r[8] === 'number' && (r[8] as number) < 0).length;
-        const anulLabel = anulCount === 1 ? '1 anulación' : `${anulCount} anulaciones`;
+        const cobrosCount = rows.filter(
+          (r) => typeof r[8] === "number" && (r[8] as number) >= 0,
+        ).length;
+        const anulCount = rows.filter(
+          (r) => typeof r[8] === "number" && (r[8] as number) < 0,
+        ).length;
+        const anulLabel =
+          anulCount === 1 ? "1 anulación" : `${anulCount} anulaciones`;
         cell.value = `Total cobrado en el mes (${cobrosCount} cobros, ${anulLabel})`;
       } else {
-        const isCobros = title.toLowerCase().includes('cobro') || title.toLowerCase().includes('pago');
+        const isCobros =
+          title.toLowerCase().includes("cobro") ||
+          title.toLowerCase().includes("pago");
         cell.value = isCobros
           ? `Total cobrado en el mes (${rows.length} registros)`
           : `Total Registros (${rows.length})`;
       }
-      cell.font = { name: 'Segoe UI', size: 9.5, bold: true, color: { argb: 'FF1E1B4B' } };
-      cell.alignment = { vertical: 'middle', horizontal: 'left' };
+      cell.font = {
+        name: "Segoe UI",
+        size: 9.5,
+        bold: true,
+        color: { argb: "FF1E1B4B" },
+      };
+      cell.alignment = { vertical: "middle", horizontal: "left" };
     } else if (isCobrosReport && c === 9) {
       const firstDataRow = 7;
       const lastDataRow = currentRowIdx - 1;
       cell.value = { formula: `=SUM(I${firstDataRow}:I${lastDataRow})` };
       cell.numFmt = '#,##0.00;-#,##0.00;"-"';
-      cell.font = { name: 'Segoe UI', size: 10, bold: true, color: { argb: 'FF1E1B4B' } };
-      cell.alignment = { vertical: 'middle', horizontal: 'right' };
+      cell.font = {
+        name: "Segoe UI",
+        size: 10,
+        bold: true,
+        color: { argb: "FF1E1B4B" },
+      };
+      cell.alignment = { vertical: "middle", horizontal: "right" };
     } else if (isCobrosReport && c === 10) {
       const lastDataRow = currentRowIdx - 1;
       cell.value = { formula: `=J${lastDataRow}` };
       cell.numFmt = '#,##0.00;-#,##0.00;"-"';
-      cell.font = { name: 'Segoe UI', size: 10, bold: true, color: { argb: 'FF1E1B4B' } };
-      cell.alignment = { vertical: 'middle', horizontal: 'right' };
+      cell.font = {
+        name: "Segoe UI",
+        size: 10,
+        bold: true,
+        color: { argb: "FF1E1B4B" },
+      };
+      cell.alignment = { vertical: "middle", horizontal: "right" };
     } else if (isNumericColumn[c] && columnSums[c] !== undefined) {
       cell.value = columnSums[c];
-      cell.numFmt = '#,##0.00';
-      cell.font = { name: 'Segoe UI', size: 10, bold: true, color: { argb: 'FF1E1B4B' } };
-      cell.alignment = { vertical: 'middle', horizontal: 'right' };
+      cell.numFmt = "#,##0.00";
+      cell.font = {
+        name: "Segoe UI",
+        size: 10,
+        bold: true,
+        color: { argb: "FF1E1B4B" },
+      };
+      cell.alignment = { vertical: "middle", horizontal: "right" };
     } else {
-      cell.value = '';
+      cell.value = "";
     }
   }
 
@@ -415,11 +551,11 @@ export async function exportExecutiveExcel(
     const headerLen = h.length;
     const minCalculated = Math.max(maxLen + 4, headerLen + 3);
 
-    if (hLow.includes('fecha') || hLow.includes('registrado')) {
+    if (hLow.includes("fecha") || hLow.includes("registrado")) {
       worksheet.getColumn(colNum).width = Math.max(minCalculated, 18);
-    } else if (hLow.includes('recibo') || hLow.includes('medio')) {
+    } else if (hLow.includes("recibo") || hLow.includes("medio")) {
       worksheet.getColumn(colNum).width = Math.max(minCalculated, 16);
-    } else if (hLow.includes('cedula') || hLow.includes('cédula')) {
+    } else if (hLow.includes("cedula") || hLow.includes("cédula")) {
       worksheet.getColumn(colNum).width = Math.max(minCalculated, 18);
     } else if (hLow.includes('valor') || hLow.includes('acumulado') || hLow.includes('monto') || hLow.includes('saldo') || hLow.includes('precio') || hLow.includes('pagado')) {
       worksheet.getColumn(colNum).width = Math.max(maxLen + 5, headerLen + 3, 20);
@@ -431,68 +567,116 @@ export async function exportExecutiveExcel(
   });
 
   // 7. Segunda Pestaña: Resumen Ejecutivo (idéntica a la pestaña 'Resumen' de la plantilla del supervisor)
-  const summarySheet = workbook.addWorksheet('Resumen', {
+  const summarySheet = workbook.addWorksheet("Resumen", {
     views: [{ showGridLines: true }],
-    properties: { tabColor: { argb: 'FF13103C' } },
+    properties: { tabColor: { argb: "FF13103C" } },
   });
 
   for (let r = 1; r <= 4; r++) {
     for (let c = 1; c <= 5; c++) {
-      summarySheet.getCell(r, c).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
+      summarySheet.getCell(r, c).fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FFFFFFFF" },
+      };
       summarySheet.getCell(r, c).border = {};
     }
   }
 
-  if (logoData && logoData.includes('base64,')) {
+  if (logoData && logoData.includes("base64,")) {
     try {
-      const base64Pure = logoData.split('base64,')[1];
+      const base64Pure = logoData.split("base64,")[1];
       const sImageId = workbook.addImage({
         base64: base64Pure,
-        extension: 'png',
+        extension: "png",
       });
       summarySheet.addImage(sImageId, {
         tl: { col: 1.05, row: 0.38 },
         ext: { width: 192, height: 60 },
-        editAs: 'oneCell',
+        editAs: "oneCell",
       });
     } catch {
       // Fallback
     }
   }
 
-  summarySheet.getColumn('A').width = 4;
-  summarySheet.getColumn('B').width = 34;
-  summarySheet.getColumn('C').width = 30;
+  summarySheet.getColumn("A").width = 4;
+  summarySheet.getColumn("B").width = 34;
+  summarySheet.getColumn("C").width = 30;
 
   summarySheet.getRow(2).height = 24;
-  const sTitle = summarySheet.getCell('B2');
-  sTitle.value = 'Clear Minds Consultores';
-  sTitle.font = { name: 'Segoe UI', size: 14, bold: true, color: { argb: 'FF13103C' } };
+  const sTitle = summarySheet.getCell("B2");
+  sTitle.value = "Clear Minds Consultores";
+  sTitle.font = {
+    name: "Segoe UI",
+    size: 14,
+    bold: true,
+    color: { argb: "FF13103C" },
+  };
 
   summarySheet.getRow(3).height = 18;
-  const sSub = summarySheet.getCell('B3');
+  const sSub = summarySheet.getCell("B3");
   sSub.value = `Resumen Ejecutivo de Gestión y Control · ${title}`;
-  sSub.font = { name: 'Segoe UI', size: 10, italic: true, color: { argb: 'FF64748B' } };
+  sSub.font = {
+    name: "Segoe UI",
+    size: 10,
+    italic: true,
+    color: { argb: "FF64748B" },
+  };
 
   summarySheet.getRow(5).height = 24;
-  const h1 = summarySheet.getCell('B5');
-  h1.value = 'INDICADOR FINANCIERO / METRICA';
-  h1.font = { name: 'Segoe UI', size: 9.5, bold: true, color: { argb: 'FFFFFFFF' } };
-  h1.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF13103C' } };
-  h1.alignment = { vertical: 'middle', horizontal: 'left' };
+  const h1 = summarySheet.getCell("B5");
+  h1.value = "INDICADOR FINANCIERO / METRICA";
+  h1.font = {
+    name: "Segoe UI",
+    size: 9.5,
+    bold: true,
+    color: { argb: "FFFFFFFF" },
+  };
+  h1.fill = {
+    type: "pattern",
+    pattern: "solid",
+    fgColor: { argb: "FF13103C" },
+  };
+  h1.alignment = { vertical: "middle", horizontal: "left" };
 
-  const h2 = summarySheet.getCell('C5');
-  h2.value = 'VALOR AUDITADO';
-  h2.font = { name: 'Segoe UI', size: 9.5, bold: true, color: { argb: 'FFFFFFFF' } };
-  h2.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF13103C' } };
-  h2.alignment = { vertical: 'middle', horizontal: 'right' };
+  const h2 = summarySheet.getCell("C5");
+  h2.value = "VALOR AUDITADO";
+  h2.font = {
+    name: "Segoe UI",
+    size: 9.5,
+    bold: true,
+    color: { argb: "FFFFFFFF" },
+  };
+  h2.fill = {
+    type: "pattern",
+    pattern: "solid",
+    fgColor: { argb: "FF13103C" },
+  };
+  h2.alignment = { vertical: "middle", horizontal: "right" };
 
   const summaryKpis = [
-    { label: 'Total de Registros en Periodo', val: `${rows.length} registros`, isMoney: false },
-    { label: 'Periodo de Conciliación', val: currentMonth, isMoney: false },
-    { label: 'Fecha y Hora de Emisión', val: `${dateStr} ${timeStr}`, isMoney: false },
-    { label: 'Responsable de Emisión / Cobranzas', val: username || 'Sofía Supervisora', isMoney: false },
-    { label: 'Supervisor General / Aprobación', val: 'Stalin Krak (Aprobado)', isMoney: false },
+    {
+      label: "Total de Registros en Periodo",
+      val: `${rows.length} registros`,
+      isMoney: false,
+    },
+    { label: "Periodo de Conciliación", val: currentMonth, isMoney: false },
+    {
+      label: "Fecha y Hora de Emisión",
+      val: `${dateStr} ${timeStr}`,
+      isMoney: false,
+    },
+    {
+      label: "Responsable de Emisión / Cobranzas",
+      val: username || "Sofía Supervisora",
+      isMoney: false,
+    },
+    {
+      label: "Supervisor General / Aprobación",
+      val: "Stalin Krak (Aprobado)",
+      isMoney: false,
+    },
   ];
 
   // Agregar métricas de totales financieros si existen en el reporte
@@ -528,16 +712,39 @@ export async function exportExecutiveExcel(
     summarySheet.getRow(sumRowIdx).height = 20;
     const c1 = summarySheet.getCell(`B${sumRowIdx}`);
     c1.value = kpi.label;
-    c1.font = { name: 'Segoe UI', size: 9.5, color: { argb: 'FF1E293B' } };
-    c1.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: idx % 2 === 0 ? 'FFFFFFFF' : 'FFF8FAFC' } };
-    c1.border = { top: { style: 'thin', color: { argb: 'FFE2E8F0' } }, bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } }, left: { style: 'thin', color: { argb: 'FFE2E8F0' } }, right: { style: 'thin', color: { argb: 'FFE2E8F0' } } };
+    c1.font = { name: "Segoe UI", size: 9.5, color: { argb: "FF1E293B" } };
+    c1.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: idx % 2 === 0 ? "FFFFFFFF" : "FFF8FAFC" },
+    };
+    c1.border = {
+      top: { style: "thin", color: { argb: "FFE2E8F0" } },
+      bottom: { style: "thin", color: { argb: "FFE2E8F0" } },
+      left: { style: "thin", color: { argb: "FFE2E8F0" } },
+      right: { style: "thin", color: { argb: "FFE2E8F0" } },
+    };
 
     const c2 = summarySheet.getCell(`C${sumRowIdx}`);
     c2.value = kpi.val;
-    c2.font = { name: 'Segoe UI', size: 9.5, bold: true, color: { argb: 'FF1E293B' } };
-    c2.alignment = { vertical: 'middle', horizontal: 'right' };
-    c2.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: idx % 2 === 0 ? 'FFFFFFFF' : 'FFF8FAFC' } };
-    c2.border = { top: { style: 'thin', color: { argb: 'FFE2E8F0' } }, bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } }, left: { style: 'thin', color: { argb: 'FFE2E8F0' } }, right: { style: 'thin', color: { argb: 'FFE2E8F0' } } };
+    c2.font = {
+      name: "Segoe UI",
+      size: 9.5,
+      bold: true,
+      color: { argb: "FF1E293B" },
+    };
+    c2.alignment = { vertical: "middle", horizontal: "right" };
+    c2.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: idx % 2 === 0 ? "FFFFFFFF" : "FFF8FAFC" },
+    };
+    c2.border = {
+      top: { style: "thin", color: { argb: "FFE2E8F0" } },
+      bottom: { style: "thin", color: { argb: "FFE2E8F0" } },
+      left: { style: "thin", color: { argb: "FFE2E8F0" } },
+      right: { style: "thin", color: { argb: "FFE2E8F0" } },
+    };
 
     sumRowIdx++;
   });
@@ -545,11 +752,13 @@ export async function exportExecutiveExcel(
   // Descarga del archivo .xlsx nativo en el navegador
   const buffer = await workbook.xlsx.writeBuffer();
   const blob = new Blob([buffer], {
-    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   });
-  const cleanFilename = filename.endsWith('.xlsx') ? filename : `${filename}.xlsx`;
+  const cleanFilename = filename.endsWith(".xlsx")
+    ? filename
+    : `${filename}.xlsx`;
   const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
+  const a = document.createElement("a");
   a.href = url;
   a.download = cleanFilename;
   document.body.appendChild(a);
@@ -563,21 +772,29 @@ export function exportExecutivePDF(
   headers: string[],
   rows: (string | number | undefined | null)[][],
   subtitle?: string,
-  username?: string
+  username?: string,
 ): void {
-  const printWindow = window.open('', '_blank');
+  const printWindow = window.open("", "_blank");
   if (!printWindow) {
-    alert('Por favor habilite las ventanas emergentes en su navegador para imprimir el PDF.');
+    alert(
+      "Por favor habilite las ventanas emergentes en su navegador para imprimir el PDF.",
+    );
     return;
   }
 
-  const currentMonth = new Date().toLocaleDateString('es-EC', { month: 'long', year: 'numeric' });
-  const dateStr = new Date().toLocaleDateString('es-EC', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
+  const currentMonth = new Date().toLocaleDateString("es-EC", {
+    month: "long",
+    year: "numeric",
   });
-  const timeStr = new Date().toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' });
+  const dateStr = new Date().toLocaleDateString("es-EC", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+  const timeStr = new Date().toLocaleTimeString("es-EC", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 
   // Calcular sumas para totales en PDF
   const columnSums: Record<number, number> = {};
@@ -585,11 +802,12 @@ export function exportExecutivePDF(
 
   rows.forEach((row) => {
     row.forEach((val, cIdx) => {
-      const headerName = headers[cIdx] || '';
+      const headerName = headers[cIdx] || "";
       const isTextCol = isExplicitTextColumn(headerName);
       const isMoneyCol = isMonetaryColumn(headerName);
       const parsed = parseNumericValue(val, headerName);
-      const isColNumeric = !isTextCol && (isMoneyCol || parsed.isNumber) && parsed.isNumber;
+      const isColNumeric =
+        !isTextCol && (isMoneyCol || parsed.isNumber) && parsed.isNumber;
 
       if (isColNumeric) {
         columnSums[cIdx] = (columnSums[cIdx] || 0) + parsed.num;
@@ -600,33 +818,49 @@ export function exportExecutivePDF(
 
   const headerHtml = headers
     .map((h, i) => {
-      const align = isNumericColumn[i] ? 'text-align: right;' : (isExplicitTextColumn(h) ? 'text-align: center;' : 'text-align: left;');
+      const align = isNumericColumn[i]
+        ? "text-align: right;"
+        : isExplicitTextColumn(h)
+          ? "text-align: center;"
+          : "text-align: left;";
       return `<th style="padding: 10px 12px; background: #13103C; color: #ffffff; font-size: 10px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; border: 1px solid #2D2B55; ${align}">${h}</th>`;
     })
-    .join('');
+    .join("");
 
   const rowsHtml = rows
     .map((r, i) => {
-      const bg = i % 2 === 0 ? '#ffffff' : '#f8fafc';
+      const bg = i % 2 === 0 ? "#ffffff" : "#f8fafc";
       const cells = r
         .map((c, colIdx) => {
-          const headerName = headers[colIdx] || '';
+          const headerName = headers[colIdx] || "";
           const isTextCol = isExplicitTextColumn(headerName);
           const isMoneyCol = isMonetaryColumn(headerName);
           const parsed = parseNumericValue(c, headerName);
-          const isNeg = typeof c === 'number' && c < 0;
-          const isCancel = typeof c === 'string' && (c.toLowerCase().includes('anula') || c.startsWith('-'));
-          const isColNumeric = !isTextCol && (isMoneyCol || parsed.isNumber) && parsed.isNumber;
+          const isNeg = typeof c === "number" && c < 0;
+          const isCancel =
+            typeof c === "string" &&
+            (c.toLowerCase().includes("anula") || c.startsWith("-"));
+          const isColNumeric =
+            !isTextCol && (isMoneyCol || parsed.isNumber) && parsed.isNumber;
 
-          const textColor = isNeg || isCancel ? '#dc2626; font-weight: bold;' : '#0f172a;';
-          const align = isColNumeric ? 'text-align: right;' : (isTextCol ? 'text-align: center;' : 'text-align: left;');
-          const displayVal = isColNumeric ? `$${parsed.formatted}` : (c !== null && c !== undefined ? String(c) : '-');
+          const textColor =
+            isNeg || isCancel ? "#dc2626; font-weight: bold;" : "#0f172a;";
+          const align = isColNumeric
+            ? "text-align: right;"
+            : isTextCol
+              ? "text-align: center;"
+              : "text-align: left;";
+          const displayVal = isColNumeric
+            ? `$${parsed.formatted}`
+            : c !== null && c !== undefined
+              ? String(c)
+              : "-";
           return `<td style="padding: 8px 12px; border: 1px solid #e2e8f0; font-size: 10px; color: ${textColor} ${align}">${displayVal}</td>`;
         })
-        .join('');
+        .join("");
       return `<tr style="background: ${bg};">${cells}</tr>`;
     })
-    .join('');
+    .join("");
 
   // Fila de total en PDF
   const totalCellsHtml = headers
@@ -635,11 +869,11 @@ export function exportExecutivePDF(
         return `<td style="padding: 10px 12px; font-weight: bold; color: #1E1B4B; border-top: 1.5px solid #4338ca; border-bottom: 2px solid #4338ca; font-size: 10.5px;">Total Registros (${rows.length})</td>`;
       }
       if (isNumericColumn[colIdx] && columnSums[colIdx] !== undefined) {
-        return `<td style="padding: 10px 12px; font-weight: bold; text-align: right; color: #1E1B4B; border-top: 1.5px solid #4338ca; border-bottom: 2px solid #4338ca; font-size: 11px;">$${columnSums[colIdx].toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>`;
+        return `<td style="padding: 10px 12px; font-weight: bold; text-align: right; color: #1E1B4B; border-top: 1.5px solid #4338ca; border-bottom: 2px solid #4338ca; font-size: 11px;">$${columnSums[colIdx].toLocaleString("es-EC", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>`;
       }
       return `<td style="padding: 10px 12px; border-top: 1.5px solid #4338ca; border-bottom: 2px solid #4338ca;"></td>`;
     })
-    .join('');
+    .join("");
 
   const html = `
     <!DOCTYPE html>
@@ -753,7 +987,7 @@ export function exportExecutivePDF(
         <div class="title-box">
           <h1 class="report-title">${title}</h1>
           <div class="report-sub">${subtitle || `Periodo: ${currentMonth} · Saldo según registros contables`}</div>
-          <div class="report-meta">Generado el ${dateStr} ${timeStr} por ${username || 'Administrador'} · CMC Cobranzas</div>
+          <div class="report-meta">Generado el ${dateStr} ${timeStr} por ${username || "Administrador"} · CMC Cobranzas</div>
         </div>
       </div>
 
@@ -767,7 +1001,7 @@ export function exportExecutivePDF(
 
       <div class="signature-section">
         <div class="signature-box">
-          ${username || 'Sofía Supervisora'}<br/>
+          ${username || "Sofía Supervisora"}<br/>
           <span style="font-size: 8.5px; font-weight: normal; color: #64748B;">Responsable de Emisión / Cobranzas</span>
         </div>
         <div class="signature-box">

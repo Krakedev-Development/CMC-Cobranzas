@@ -1,57 +1,72 @@
-import React, { useState, useEffect } from 'react';
-import { AppProvider, useApp } from './context/AppContext';
-import { ModuleName, Payment, Voucher } from './types';
-import { SidebarNav } from './components/layout/SidebarNav';
-import { TopHeader } from './components/layout/TopHeader';
-import { DashboardView } from './views/DashboardView';
-import { ClientsView } from './views/ClientsView';
-import { ProductsView } from './views/ProductsView';
-import { DebtsView } from './views/DebtsView';
-import { CashFlowView } from './views/CashFlowView';
-import { BankReconciliationView } from './views/BankReconciliationView';
-import { InvoicesView } from './views/InvoicesView';
-import { ReportsView } from './views/ReportsView';
-import { UsersPermissionsView } from './views/UsersPermissionsView';
-import { AuditView } from './views/AuditView';
-import { RestrictedAccessView } from './components/common/RestrictedAccessView';
-import { LoginView } from './views/LoginView';
-import { VoucherPreviewModal } from './components/modals/VoucherPreviewModal';
+import React, { useState, useEffect } from "react";
+import { AppProvider, useApp } from "./context/AppContext";
+import { ModuleName, Payment, Voucher } from "./types";
+import { SidebarNav } from "./components/layout/SidebarNav";
+import { TopHeader } from "./components/layout/TopHeader";
+import { DashboardView } from "./views/DashboardView";
+import { ClientsView } from "./views/ClientsView";
+import { ProductsView } from "./views/ProductsView";
+import { DebtsView } from "./views/DebtsView";
+import { CashFlowView } from "./views/CashFlowView";
+import { BankReconciliationView } from "./views/BankReconciliationView";
+import { InvoicesView } from "./views/InvoicesView";
+import { ReportsView } from "./views/ReportsView";
+import { UsersPermissionsView } from "./views/UsersPermissionsView";
+import { AuditView } from "./views/AuditView";
+import { RestrictedAccessView } from "./components/common/RestrictedAccessView";
+import { LoginView } from "./views/LoginView";
+import { VoucherPreviewModal } from "./components/modals/VoucherPreviewModal";
 
 const AppContent: React.FC = () => {
-  const { hasPermission, getVoucherById, clients, isNavPinned, isAuthenticated, isLoadingAuth } = useApp();
+  const {
+    hasPermission,
+    getVoucherById,
+    clients,
+    isNavPinned,
+    isAuthenticated,
+    isLoadingAuth,
+  } = useApp();
 
-  const [currentModule, setCurrentModule] = useState<ModuleName>('dashboard');
+  const [currentModule, setCurrentModule] = useState<ModuleName>("dashboard");
   const [isNavExpanded, setIsNavExpanded] = useState<boolean>(false);
 
   const [isDark, setIsDark] = useState<boolean>(() =>
-    document.documentElement.classList.contains('dark')
+    document.documentElement.classList.contains("dark"),
   );
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', isDark);
+    document.documentElement.classList.toggle("dark", isDark);
     try {
-      localStorage.setItem('theme', isDark ? 'dark' : 'light');
+      localStorage.setItem("theme", isDark ? "dark" : "light");
     } catch {
       // almacenamiento no disponible: el tema solo dura la sesion
     }
   }, [isDark]);
 
   // Cross-module voucher preview modal
-  const [activeVoucherPayment, setActiveVoucherPayment] = useState<Payment | null>(null);
+  const [activeVoucherPayment, setActiveVoucherPayment] =
+    useState<Payment | null>(null);
 
   // Cross-module preselection for Payments view
-  const [preselectedClientId, setPreselectedClientId] = useState<string | null>(null);
-  const [preselectedDebtId, setPreselectedDebtId] = useState<string | null>(null);
+  const [preselectedClientId, setPreselectedClientId] = useState<string | null>(
+    null,
+  );
+  const [preselectedDebtId, setPreselectedDebtId] = useState<string | null>(
+    null,
+  );
 
-  const handleNavigateToPaymentWithTarget = (debtId: string, clientId: string) => {
+  const handleNavigateToPaymentWithTarget = (
+    debtId: string,
+    clientId: string,
+  ) => {
     setPreselectedClientId(clientId);
     setPreselectedDebtId(debtId);
-    setCurrentModule('deudas');
+    setCurrentModule("deudas");
   };
 
   const handleNavigateToPaymentForClient = (clientId: string) => {
     setPreselectedClientId(clientId);
     setPreselectedDebtId(null);
-    setCurrentModule('deudas');
+    setCurrentModule("deudas");
   };
 
   const handleOpenVoucherModal = (payment: Payment) => {
@@ -59,20 +74,22 @@ const AppContent: React.FC = () => {
   };
 
   const activeVoucher = activeVoucherPayment
-    ? (activeVoucherPayment.comprobanteId ? getVoucherById(activeVoucherPayment.comprobanteId) : undefined) ||
+    ? (activeVoucherPayment.comprobanteId
+        ? getVoucherById(activeVoucherPayment.comprobanteId)
+        : undefined) ||
       (activeVoucherPayment.comprobanteUrl
         ? ({
             id: `vouch-${activeVoucherPayment.id}`,
-            tipo: 'comprobante_pago',
-            nombreArchivo: `Comprobante_${activeVoucherPayment.numeroTransaccion || 'pago'}.png`,
-            tipoArchivo: 'image/png',
+            tipo: "comprobante_pago",
+            nombreArchivo: `Comprobante_${activeVoucherPayment.numeroTransaccion || "pago"}.png`,
+            tipoArchivo: "image/png",
             fechaCarga: activeVoucherPayment.fechaPago,
-            entidadRelacionadaTipo: 'pago',
+            entidadRelacionadaTipo: "pago",
             entidadRelacionadaId: activeVoucherPayment.id,
             archivoUrl: activeVoucherPayment.comprobanteUrl,
             archivoDemoUrl: activeVoucherPayment.comprobanteUrl,
-            estadoAnalisis: 'analizado',
-            createdBy: 'sistema',
+            estadoAnalisis: "analizado",
+            createdBy: "sistema",
           } as Voucher)
         : undefined)
     : undefined;
@@ -82,7 +99,7 @@ const AppContent: React.FC = () => {
     : undefined;
 
   // Determine whether current module is allowed
-  const hasViewPermission = hasPermission(currentModule, 'ver');
+  const hasViewPermission = hasPermission(currentModule, "ver");
 
   // Effective nav expanded state (pinned or hovered)
   const effectiveExpanded = isNavPinned || isNavExpanded;
@@ -121,7 +138,7 @@ const AppContent: React.FC = () => {
       */}
       <div
         className={`flex-1 flex flex-col transition-[margin] duration-300 ease-in-out ${
-          effectiveExpanded ? 'md:ml-72' : 'md:ml-18'
+          effectiveExpanded ? "md:ml-72" : "md:ml-18"
         }`}
       >
         {/* Contextual Top Header */}
@@ -138,49 +155,51 @@ const AppContent: React.FC = () => {
           {!hasViewPermission ? (
             <RestrictedAccessView
               moduleName={currentModule}
-              onNavigateToDashboard={() => setCurrentModule('dashboard')}
+              onNavigateToDashboard={() => setCurrentModule("dashboard")}
             />
           ) : (
             <>
-              {currentModule === 'dashboard' && (
+              {currentModule === "dashboard" && (
                 <DashboardView
                   onNavigate={(mod) => setCurrentModule(mod)}
                   onViewVoucher={handleOpenVoucherModal}
                 />
               )}
 
-              {currentModule === 'clientes' && (
+              {currentModule === "clientes" && (
                 <ClientsView
                   onRegisterPaymentForClient={handleNavigateToPaymentForClient}
                   onViewVoucher={handleOpenVoucherModal}
                 />
               )}
 
-              {currentModule === 'productos' && <ProductsView />}
+              {currentModule === "productos" && <ProductsView />}
 
-              {(currentModule === 'deudas' || currentModule === 'pagos') && (
+              {(currentModule === "deudas" || currentModule === "pagos") && (
                 <DebtsView
                   onRegisterPaymentForDebt={handleNavigateToPaymentWithTarget}
                   onViewVoucher={handleOpenVoucherModal}
                   preselectedClientId={preselectedClientId}
                   preselectedDebtId={preselectedDebtId}
-                  initialTab={currentModule === 'pagos' ? 'pagos' : 'deudas'}
+                  initialTab={currentModule === "pagos" ? "pagos" : "deudas"}
                 />
               )}
 
-              {currentModule === 'flujo_efectivo' && (
-                <CashFlowView onRegisterPaymentForDebt={handleNavigateToPaymentWithTarget} />
+              {currentModule === "flujo_efectivo" && (
+                <CashFlowView
+                  onRegisterPaymentForDebt={handleNavigateToPaymentWithTarget}
+                />
               )}
 
-              {currentModule === 'conciliacion' && <BankReconciliationView />}
+              {currentModule === "conciliacion" && <BankReconciliationView />}
 
-              {currentModule === 'facturas' && <InvoicesView />}
+              {currentModule === "facturas" && <InvoicesView />}
 
-              {currentModule === 'reportes' && <ReportsView />}
+              {currentModule === "reportes" && <ReportsView />}
 
-              {currentModule === 'usuarios' && <UsersPermissionsView />}
+              {currentModule === "usuarios" && <UsersPermissionsView />}
 
-              {currentModule === 'auditoria' && <AuditView />}
+              {currentModule === "auditoria" && <AuditView />}
             </>
           )}
         </main>

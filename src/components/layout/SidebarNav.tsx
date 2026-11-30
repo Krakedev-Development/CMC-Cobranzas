@@ -1,10 +1,9 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect } from "react";
 import {
   LayoutDashboard,
   Users,
   Package,
   Receipt,
-  CreditCard,
   Scale,
   FileText,
   BarChart3,
@@ -15,10 +14,9 @@ import {
   PinOff,
   Menu,
   X,
-  RotateCcw,
-} from 'lucide-react';
-import { ModuleName } from '../../types';
-import { useApp } from '../../context/AppContext';
+} from "lucide-react";
+import { ModuleName } from "../../types";
+import { useApp } from "../../context/AppContext";
 
 interface SidebarNavProps {
   currentModule: ModuleName;
@@ -35,8 +33,6 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
 }) => {
   const {
     currentUser,
-    users,
-    setCurrentUserId,
     hasPermission,
     payments,
     bankMovements,
@@ -45,15 +41,17 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
   } = useApp();
 
   const [isMobileOpen, setIsMobileOpen] = useState(false);
-  const [hoveredModule, setHoveredModule] = useState<string | null>(null);
   const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Compute live badges
   const pendingPaymentsCount = payments.filter(
-    (p) => p.estadoRegistro !== 'anulado' && p.estadoConciliacion === 'pendiente'
+    (p) =>
+      p.estadoRegistro !== "anulado" && p.estadoConciliacion === "pendiente",
   ).length;
 
-  const unassignedMovementsCount = bankMovements.filter((m) => m.estado === 'sin_asignar').length;
+  const unassignedMovementsCount = bankMovements.filter(
+    (m) => m.estado === "sin_asignar",
+  ).length;
 
   const navItems: Array<{
     id: ModuleName;
@@ -62,32 +60,33 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
     badge?: number;
     badgeColor?: string;
   }> = [
-    { id: 'dashboard', label: 'Inicio / Dashboard', icon: LayoutDashboard },
-    { id: 'clientes', label: 'Clientes', icon: Users },
-    { id: 'productos', label: 'Productos', icon: Package },
+    { id: "dashboard", label: "Inicio / Dashboard", icon: LayoutDashboard },
+    { id: "clientes", label: "Clientes", icon: Users },
+    { id: "productos", label: "Productos", icon: Package },
     {
-      id: 'deudas',
-      label: 'Deudas, Pagos y Cobranzas',
+      id: "deudas",
+      label: "Deudas, Pagos y Cobranzas",
       icon: Receipt,
       badge: pendingPaymentsCount > 0 ? pendingPaymentsCount : undefined,
-      badgeColor: 'bg-amber-100 text-amber-800 border-amber-200',
+      badgeColor: "bg-amber-100 text-amber-800 border-amber-200",
     },
     {
-      id: 'flujo_efectivo',
-      label: 'Flujo de Efectivo',
+      id: "flujo_efectivo",
+      label: "Flujo de Efectivo",
       icon: TrendingUp,
     },
     {
-      id: 'conciliacion',
-      label: 'Conciliación Bancaria',
+      id: "conciliacion",
+      label: "Conciliación Bancaria",
       icon: Scale,
-      badge: unassignedMovementsCount > 0 ? unassignedMovementsCount : undefined,
-      badgeColor: 'bg-sky-100 text-sky-900 border-sky-200',
+      badge:
+        unassignedMovementsCount > 0 ? unassignedMovementsCount : undefined,
+      badgeColor: "bg-sky-100 text-sky-900 border-sky-200",
     },
-    { id: 'facturas', label: 'Facturas y Documentos', icon: FileText },
-    { id: 'reportes', label: 'Reportes y Exportación', icon: BarChart3 },
-    { id: 'usuarios', label: 'Usuarios y Permisos', icon: ShieldCheck },
-    { id: 'auditoria', label: 'Auditoría (Solo lectura)', icon: History },
+    { id: "facturas", label: "Facturas y Documentos", icon: FileText },
+    { id: "reportes", label: "Reportes y Exportación", icon: BarChart3 },
+    { id: "usuarios", label: "Usuarios y Permisos", icon: ShieldCheck },
+    { id: "auditoria", label: "Auditoría (Solo lectura)", icon: History },
   ];
 
   // Hover handlers with debounce
@@ -130,9 +129,17 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
         <button
           onClick={() => setIsMobileOpen(!isMobileOpen)}
           className="p-2.5 bg-[#2C3E50] text-white rounded-xl shadow-lg border border-[#1e2b37] focus:outline-none focus:ring-2 focus:ring-sky-500"
-          aria-label={isMobileOpen ? 'Cerrar menú lateral' : 'Abrir menú lateral izquierdo'}
+          aria-label={
+            isMobileOpen
+              ? "Cerrar menú lateral"
+              : "Abrir menú lateral izquierdo"
+          }
         >
-          {isMobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          {isMobileOpen ? (
+            <X className="w-5 h-5" />
+          ) : (
+            <Menu className="w-5 h-5" />
+          )}
         </button>
       </div>
 
@@ -151,11 +158,11 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
         className={`sidebar-aside fixed top-0 left-0 h-screen bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 z-40 flex flex-col justify-between shadow-xl transition-all duration-300 ease-in-out ${
           // Mobile responsive drawer
           isMobileOpen
-            ? 'translate-x-0 w-80'
-            : '-translate-x-full md:translate-x-0'
+            ? "translate-x-0 w-80"
+            : "-translate-x-full md:translate-x-0"
         } ${
           // Desktop compact vs expanded
-          effectiveExpanded ? 'md:w-72' : 'md:w-18'
+          effectiveExpanded ? "md:w-72" : "md:w-18"
         }`}
         aria-label="Navegación principal lateral izquierda"
       >
@@ -179,14 +186,22 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
               {/* Desktop Pin / Unpin Button */}
               <button
                 onClick={() => setIsNavPinned(!isNavPinned)}
-                title={isNavPinned ? 'Desfijar barra lateral (se contraerá automáticamente)' : 'Fijar barra lateral abierta'}
+                title={
+                  isNavPinned
+                    ? "Desfijar barra lateral (se contraerá automáticamente)"
+                    : "Fijar barra lateral abierta"
+                }
                 className={`hidden md:flex p-1.5 rounded-lg border transition-colors shrink-0 ml-auto cursor-pointer ${
                   isNavPinned
-                    ? 'sidebar-pin-btn-active bg-sky-500 border-sky-500 text-white hover:bg-sky-600'
-                    : 'sidebar-pin-btn-inactive bg-slate-100 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700/60 hover:text-slate-900 dark:hover:text-white'
+                    ? "sidebar-pin-btn-active bg-sky-500 border-sky-500 text-white hover:bg-sky-600"
+                    : "sidebar-pin-btn-inactive bg-slate-100 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700/60 hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
-                {isNavPinned ? <PinOff className="w-4 h-4" /> : <Pin className="w-4 h-4" />}
+                {isNavPinned ? (
+                  <PinOff className="w-4 h-4" />
+                ) : (
+                  <Pin className="w-4 h-4" />
+                )}
               </button>
             </div>
           ) : (
@@ -209,16 +224,25 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                 {currentUser.username.slice(0, 2)}
               </div>
               <div className="min-w-0 flex-1 text-left">
-                <span className="block text-xs font-bold text-slate-900 dark:text-white truncate leading-tight" title={currentUser.nombre}>
+                <span
+                  className="block text-xs font-bold text-slate-900 dark:text-white truncate leading-tight"
+                  title={currentUser.nombre}
+                >
                   {currentUser.nombre}
                 </span>
-                <span className="block text-[11px] text-slate-500 dark:text-slate-400 truncate leading-tight mt-0.5" title={currentUser.cargo}>
+                <span
+                  className="block text-[11px] text-slate-500 dark:text-slate-400 truncate leading-tight mt-0.5"
+                  title={currentUser.cargo}
+                >
                   {currentUser.cargo}
                 </span>
               </div>
             </div>
           ) : (
-            <div className="flex justify-center items-center w-full" title={`Usuario: ${currentUser.nombre} (${currentUser.username}) - ${currentUser.cargo}`}>
+            <div
+              className="flex justify-center items-center w-full"
+              title={`Usuario: ${currentUser.nombre} (${currentUser.username}) - ${currentUser.cargo}`}
+            >
               <div className="sidebar-user-avatar w-8 h-8 rounded-lg bg-sky-500 text-white flex items-center justify-center text-xs font-bold uppercase shadow-xs">
                 {currentUser.username.slice(0, 2)}
               </div>
@@ -229,9 +253,9 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
         {/* Main Navigation Modules */}
         <nav className="flex-1 overflow-y-auto px-2 py-3 space-y-1">
           {navItems
-            .filter((item) => hasPermission(item.id, 'ver'))
+            .filter((item) => hasPermission(item.id, "ver"))
             .map((item) => {
-              const hasView = hasPermission(item.id, 'ver');
+              const hasView = hasPermission(item.id, "ver");
               const isActive = currentModule === item.id;
               const IconComponent = item.icon;
 
@@ -239,27 +263,25 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                 <div key={item.id} className="relative group">
                   <button
                     onClick={() => handleItemClick(item.id)}
-                    onMouseEnter={() => setHoveredModule(item.id)}
-                    onMouseLeave={() => setHoveredModule(null)}
                     className={`sidebar-nav-item transition-all cursor-pointer ${
                       effectiveExpanded
-                        ? 'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-left'
-                        : 'w-11 h-11 mx-auto flex items-center justify-center rounded-xl p-0'
+                        ? "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-left"
+                        : "w-11 h-11 mx-auto flex items-center justify-center rounded-xl p-0"
                     } ${
                       isActive
-                        ? 'sidebar-nav-active bg-sky-500 text-white shadow-sm font-semibold'
-                        : 'sidebar-nav-link text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                        ? "sidebar-nav-active bg-sky-500 text-white shadow-sm font-semibold"
+                        : "sidebar-nav-link text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60"
                     }`}
-                    aria-current={isActive ? 'page' : undefined}
+                    aria-current={isActive ? "page" : undefined}
                   >
                     <div className="w-5 h-5 flex items-center justify-center shrink-0 relative">
                       <IconComponent
                         className={`sidebar-icon w-5 h-5 ${
                           isActive
-                            ? 'sidebar-icon-active text-white'
+                            ? "sidebar-icon-active text-white"
                             : hasView
-                            ? 'sidebar-icon-link text-slate-500 dark:text-slate-400 group-hover:text-slate-900 dark:group-hover:text-white'
-                            : 'sidebar-icon-disabled text-slate-300 dark:text-slate-600'
+                              ? "sidebar-icon-link text-slate-500 dark:text-slate-400 group-hover:text-slate-900 dark:group-hover:text-white"
+                              : "sidebar-icon-disabled text-slate-300 dark:text-slate-600"
                         }`}
                       />
                       {/* Compact badge pill */}
@@ -277,8 +299,9 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                           <span
                             className={`sidebar-badge text-[11px] font-semibold px-2 py-0.5 rounded-md border shrink-0 ml-auto ${
                               isActive
-                                ? 'bg-white/20 text-white border-white/30'
-                                : item.badgeColor || 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
+                                ? "bg-white/20 text-white border-white/30"
+                                : item.badgeColor ||
+                                  "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700"
                             }`}
                           >
                             {item.badge}
@@ -300,7 +323,9 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                       <div className="bg-slate-900 text-white text-xs font-medium py-1.5 px-3 rounded-lg shadow-xl whitespace-nowrap flex items-center gap-2">
                         <span>{item.label}</span>
                         {!hasView && (
-                          <span className="text-amber-300 text-[10px] font-normal">(Sin permiso)</span>
+                          <span className="text-amber-300 text-[10px] font-normal">
+                            (Sin permiso)
+                          </span>
                         )}
                         {item.badge !== undefined && (
                           <span className="bg-amber-500 text-white text-[10px] px-1.5 py-0.5 rounded font-bold">
@@ -320,10 +345,15 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           {effectiveExpanded ? (
             <div className="flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-500 px-1">
               <span className="font-medium">CMC Cobranzas</span>
-              <span className="font-mono text-[10px] bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">v1.0.4</span>
+              <span className="font-mono text-[10px] bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">
+                v1.0.4
+              </span>
             </div>
           ) : (
-            <div className="flex justify-center items-center py-0.5" title="CMC Cobranzas v1.0.4 — Conectado">
+            <div
+              className="flex justify-center items-center py-0.5"
+              title="CMC Cobranzas v1.0.4 — Conectado"
+            >
               <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_6px_#10B981]" />
             </div>
           )}

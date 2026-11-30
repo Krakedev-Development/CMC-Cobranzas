@@ -1,6 +1,6 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Calendar } from 'lucide-react';
-import { DatePickerPopover } from './DatePickerPopover';
+import React, { useState, useRef, useEffect } from "react";
+import { Calendar } from "lucide-react";
+import { DatePickerPopover } from "./DatePickerPopover";
 
 export interface DatePickerProps {
   value?: string;
@@ -16,19 +16,32 @@ export interface DatePickerProps {
 }
 
 const formatDisplayDate = (val?: string): string => {
-  if (!val) return '';
-  const [y, m, d] = val.split('-').map(Number);
+  if (!val) return "";
+  const [y, m, d] = val.split("-").map(Number);
   if (!y || !m || !d) return val;
-  const months = ['ene.', 'feb.', 'mar.', 'abr.', 'may.', 'jun.', 'jul.', 'ago.', 'sep.', 'oct.', 'nov.', 'dic.'];
-  return `${d} ${months[m - 1] || ''} ${y}`;
+  const months = [
+    "ene.",
+    "feb.",
+    "mar.",
+    "abr.",
+    "may.",
+    "jun.",
+    "jul.",
+    "ago.",
+    "sep.",
+    "oct.",
+    "nov.",
+    "dic.",
+  ];
+  return `${d} ${months[m - 1] || ""} ${y}`;
 };
 
 export const DatePicker: React.FC<DatePickerProps> = ({
-  value = '',
+  value = "",
   onChange,
-  placeholder = 'Seleccionar fecha',
+  placeholder = "Seleccionar fecha",
   disabled = false,
-  className = '',
+  className = "",
   minDate,
   maxDate,
   id,
@@ -39,13 +52,13 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   const [openUpwards, setOpenUpwards] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const initialDate = value ? new Date(value + 'T00:00:00') : new Date();
+  const initialDate = value ? new Date(value + "T00:00:00") : new Date();
   const [viewYear, setViewYear] = useState(initialDate.getFullYear());
   const [viewMonth, setViewMonth] = useState(initialDate.getMonth());
 
   useEffect(() => {
     if (value) {
-      const parsed = new Date(value + 'T00:00:00');
+      const parsed = new Date(value + "T00:00:00");
       if (!isNaN(parsed.getTime())) {
         setViewYear(parsed.getFullYear());
         setViewMonth(parsed.getMonth());
@@ -55,12 +68,15 @@ export const DatePicker: React.FC<DatePickerProps> = ({
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
         setIsOpen(false);
       }
     };
-    if (isOpen) document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    if (isOpen) document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [isOpen]);
 
   const handleToggle = () => {
@@ -88,8 +104,8 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   const handleSelectToday = () => {
     const today = new Date();
     const y = today.getFullYear();
-    const m = String(today.getMonth() + 1).padStart(2, '0');
-    const d = String(today.getDate()).padStart(2, '0');
+    const m = String(today.getMonth() + 1).padStart(2, "0");
+    const d = String(today.getDate()).padStart(2, "0");
     onChange(`${y}-${m}-${d}`);
     setViewYear(y);
     setViewMonth(today.getMonth());
@@ -115,10 +131,14 @@ export const DatePicker: React.FC<DatePickerProps> = ({
         disabled={disabled}
         onClick={handleToggle}
         className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 transition-colors shadow-2xs hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 ${
-          disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
-        } ${isOpen ? 'ring-2 ring-sky-500/20 border-sky-500' : ''}`}
+          disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
+        } ${isOpen ? "ring-2 ring-sky-500/20 border-sky-500" : ""}`}
       >
-        <span className={value ? 'font-medium text-slate-800' : 'text-slate-400 font-normal'}>
+        <span
+          className={
+            value ? "font-medium text-slate-800" : "text-slate-400 font-normal"
+          }
+        >
           {value ? formatDisplayDate(value) : placeholder}
         </span>
         <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
