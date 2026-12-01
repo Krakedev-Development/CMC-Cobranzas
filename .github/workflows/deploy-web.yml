@@ -1,0 +1,121 @@
+name: deploy-cmc-web
+
+# Despliegue del frontend CMC Cobranzas en la VPS.
+# Este workflow vive en el propio repo: GitHub solo ejecuta los workflows que
+# estan en .github/workflows del repositorio que recibe el push.
+# El backend se despliega con el workflow deploy-api.yml del repo
+# CMC-Cobranzas-Backend. Comparten el mismo stack de Docker Compose en la VPS,
+# pero cada uno construye y sube solo su parte.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-cmc-web
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    name: Verificar Frontend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.23.0
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+
+      - name: Compilar y lint
+        run: |
+          pnpm run build
+          pnpm run lint
+
+  desplegar:
+    name: Desplegar Web en VPS
+    needs: verificar
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Empaquetar Frontend
+        run: |
+          set -euo pipefail
+          rm -rf .deploy-artifacts
+          mkdir -p .deploy-artifacts
+          # Empaquetar el contenido del repo, no la carpeta contenedora.
+          # El script remoto extrae directamente en /srv/docker/cmc/web.
+          tar --exclude-vcs \
+            --exclude=.deploy-artifacts \
+            --exclude=.github \
+            --exclude=node_modules \
+            --exclude=.pnpm \
+            --exclude=dist \
+            --exclude='.env' \
+            --exclude='.env.*' \
+            --exclude='*.log' \
+            --exclude=tests \
+            --exclude=docs \
+            --exclude='*.md' \
+            --exclude=CLEANCODE.md \
+            --exclude=metadata.json \
+            -czf .deploy-artifacts/cmc-web.tgz .
+          mv .deploy-artifacts/cmc-web.tgz "${GITHUB_WORKSPACE}/cmc-web.tgz"
+          ls -lh "${GITHUB_WORKSPACE}/cmc-web.tgz"
+
+      - name: Preparar acceso SSH
+        env:
+          VPS_SSH_KEY_B64: ${{ secrets.VPS_SSH_KEY_B64 }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s' "$VPS_SSH_KEY_B64" | base64 -d > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Subir release y script
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          set -euo pipefail
+          scp -i ~/.ssh/id_deploy cmc-web.tgz "$VPS_USER@$VPS_HOST:/tmp/cmc-web.tgz"
+          scp -i ~/.ssh/id_deploy deploy/vps-deploy-web.sh "$VPS_USER@$VPS_HOST:/tmp/vps-deploy-web.sh"
+
+      - name: Desplegar en VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          set -euo pipefail
+          # El script remoto necesita el compose del stack, que publica este
+          # repo junto con el backend. Lo instala el workflow de la API o el
+          # primer despliegue manual.
+          ssh -i ~/.ssh/id_deploy "$VPS_USER@$VPS_HOST" \
+            "test -f /srv/docker/cmc/compose.yml || { echo 'Falta /srv/docker/cmc/compose.yml: ejecuta antes el workflow de la API o el despliegue manual'; exit 3; }
+             chmod +x /tmp/vps-deploy-web.sh
+             bash /tmp/vps-deploy-web.sh /tmp/cmc-web.tgz '${GITHUB_SHA}'"
+
+      - name: Resumen
+        if: success()
+        run: |
+          echo "Web CMC desplegada:"
+          echo "  https://cobranzas.clearmindsec.com (commit $GITHUB_SHA)"
