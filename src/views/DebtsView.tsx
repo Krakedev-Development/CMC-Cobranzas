@@ -254,11 +254,22 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
         d.estado,
       ];
     });
+    const activeFilters: string[] = [];
+    if (showOverdueOnly) activeFilters.push("Solo en mora");
+    if (statusFilter !== "all") activeFilters.push(`Estado: ${statusFilter}`);
+    if (debtStatusTab !== "todas") activeFilters.push(`Pestaña: ${debtStatusTab}`);
+    if (debtSearchQuery.trim()) activeFilters.push(`Búsqueda: "${debtSearchQuery.trim()}"`);
+
+    const pdfSubtitle =
+      activeFilters.length > 0
+        ? `Listado oficial de cartera · Filtros aplicados: ${activeFilters.join(" | ")}`
+        : "Listado oficial de cartera y saldos vigentes";
+
     exportToPDF(
       "Reporte de Cuentas por Cobrar (Deudas)",
       headers,
       rows,
-      "Listado oficial de cartera y saldos vigentes",
+      pdfSubtitle,
     );
   };
 
@@ -4596,56 +4607,95 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                     {debtForHistory.cuotas &&
                       debtForHistory.cuotas.length > 0 && (
                         <div className="border border-slate-200 rounded-xl overflow-hidden">
-                          <div className="p-2 bg-slate-50 border-b border-slate-200 font-bold text-slate-800 text-[11px] flex justify-between items-center">
+                          <div className="p-2 bg-slate-50 border-b border-slate-200 font-bold text-slate-800 text-[11px] flex justify-between items-center gap-2">
                             <span>Cronograma de Cuotas Acordadas</span>
-                            <span className="text-slate-400 font-normal">
-                              Corte: Día {debtForHistory.diaCorte}
-                            </span>
+                            <div className="flex items-center gap-2">
+                              <span className="text-slate-400 font-normal">
+                                Corte: Día {debtForHistory.diaCorte || 15}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const cli = clients.find((cl) => cl.id === debtForHistory.clienteId);
+                                  const prod = products.find((pr) => pr.id === debtForHistory.productoId);
+                                  const totalAbonado = fin?.validPaymentsTotal || 0;
+                                  let acum = 0;
+                                  const planRows = (debtForHistory.cuotas || []).map((cuota) => {
+                                    acum += cuota.monto;
+                                    const cubierta = isPaid || totalAbonado >= acum - 0.01;
+                                    const vencida = cuota.fechaVencimiento < todayStr && !cubierta;
+                                    return [
+                                      `Cuota #${cuota.numero}`,
+                                      cuota.fechaVencimiento,
+                                      cuota.monto.toFixed(2),
+                                      cubierta ? "Pagada / Cubierta" : vencida ? "Vencida" : "Pendiente",
+                                    ];
+                                  });
+                                  exportToPDF(
+                                    `Plan de Pagos · ${cli ? `${cli.nombres} ${cli.apellidos}` : debtForHistory.clienteId}`,
+                                    ["Cuota", "Fecha Límite", "Valor Cuota ($)", "Estado"],
+                                    planRows,
+                                    `Programa: ${prod?.nombre || debtForHistory.productoId} · Precio Acordado: $${debtForHistory.precioAcordado.toFixed(2)} · Corte Día ${debtForHistory.diaCorte || 15}`,
+                                  );
+                                }}
+                                className="px-2 py-1 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-lg text-[10px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                                title="Imprimir o descargar plan de cuotas en PDF"
+                              >
+                                <Printer className="w-3 h-3 text-slate-500" />
+                                <span>Plan de Pagos (PDF)</span>
+                              </button>
+                            </div>
                           </div>
                           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 p-2.5 bg-white">
-                            {debtForHistory.cuotas.map((c) => {
-                              const isVencida =
-                                c.fechaVencimiento < todayStr && !isPaid;
-                              return (
-                                <div
-                                  key={c.numero}
-                                  className={`p-2 rounded-lg border text-center ${
-                                    isPaid
-                                      ? "bg-emerald-50/50 border-emerald-200"
-                                      : isVencida
-                                        ? "bg-rose-50 border-rose-300"
-                                        : "bg-slate-50 border-slate-200"
-                                  }`}
-                                >
-                                  <div className="text-[10px] font-bold text-slate-700">
-                                    Cuota #{c.numero}
-                                  </div>
-                                  <div className="font-mono font-extrabold text-xs text-slate-900">
-                                    ${c.monto.toFixed(2)}
-                                  </div>
-                                  <div className="text-[9px] font-mono text-slate-500">
-                                    {c.fechaVencimiento}
-                                  </div>
-                                  <div className="mt-1">
-                                    <span
-                                      className={`text-[9px] px-1.5 py-0.2 rounded-full font-bold ${
-                                        isPaid
-                                          ? "bg-emerald-100 text-emerald-800"
-                                          : isVencida
-                                            ? "bg-rose-200 text-rose-900"
-                                            : "bg-slate-200 text-slate-700"
-                                      }`}
-                                    >
-                                      {isPaid
-                                        ? "Cubierta"
+                            {(() => {
+                              const totalAbonado = fin?.validPaymentsTotal || 0;
+                              let acumulado = 0;
+                              return debtForHistory.cuotas.map((c) => {
+                                acumulado += c.monto;
+                                const isCuotaCubierta = isPaid || totalAbonado >= acumulado - 0.01;
+                                const isVencida =
+                                  c.fechaVencimiento < todayStr && !isCuotaCubierta;
+                                return (
+                                  <div
+                                    key={c.numero}
+                                    className={`p-2 rounded-lg border text-center ${
+                                      isCuotaCubierta
+                                        ? "bg-emerald-50/50 border-emerald-200"
                                         : isVencida
-                                          ? "Vencida"
-                                          : "Pendiente"}
-                                    </span>
+                                          ? "bg-rose-50 border-rose-300"
+                                          : "bg-slate-50 border-slate-200"
+                                    }`}
+                                  >
+                                    <div className="text-[10px] font-bold text-slate-700">
+                                      Cuota #{c.numero}
+                                    </div>
+                                    <div className="font-mono font-extrabold text-xs text-slate-900">
+                                      ${c.monto.toFixed(2)}
+                                    </div>
+                                    <div className="text-[9px] font-mono text-slate-500">
+                                      {c.fechaVencimiento}
+                                    </div>
+                                    <div className="mt-1">
+                                      <span
+                                        className={`text-[9px] px-1.5 py-0.2 rounded-full font-bold ${
+                                          isCuotaCubierta
+                                            ? "bg-emerald-100 text-emerald-800"
+                                            : isVencida
+                                              ? "bg-rose-200 text-rose-900"
+                                              : "bg-slate-200 text-slate-700"
+                                        }`}
+                                      >
+                                        {isCuotaCubierta
+                                          ? "Cubierta"
+                                          : isVencida
+                                            ? "Vencida"
+                                            : "Pendiente"}
+                                      </span>
+                                    </div>
                                   </div>
-                                </div>
-                              );
-                            })}
+                                );
+                              });
+                            })()}
                           </div>
                         </div>
                       )}

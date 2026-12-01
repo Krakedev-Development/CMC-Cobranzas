@@ -1,5 +1,3 @@
-import ExcelJS from "exceljs";
-
 /**
  * Utilidad ejecutiva de exportación de reportes corporativos a Excel (.xlsx) y PDF
  * diseñada conforme a los estándares de Clear Minds Consultores / ProjectFlow.
@@ -149,6 +147,8 @@ export async function exportExecutiveExcel(
   subtitle?: string,
   username?: string,
 ): Promise<void> {
+  const ExcelJSModule = await import("exceljs");
+  const ExcelJS = ExcelJSModule.default || ExcelJSModule;
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "Clear Minds Consultores - CMC Cobranzas";
   workbook.lastModifiedBy = username || "Sofía Supervisora";
@@ -655,7 +655,11 @@ export async function exportExecutiveExcel(
   };
   h2.alignment = { vertical: "middle", horizontal: "right" };
 
-  const summaryKpis = [
+  const summaryKpis: Array<{
+    label: string;
+    val: string | { formula: string };
+    isMoney: boolean;
+  }> = [
     {
       label: "Total de Registros en Periodo",
       val: `${rows.length} registros`,
@@ -679,28 +683,34 @@ export async function exportExecutiveExcel(
     },
   ];
 
-  // Agregar métricas de totales financieros si existen en el reporte
+  const firstSummaryDataRow = isCobrosReport ? 7 : 6;
+  const lastSummaryDataRow = Math.max(firstSummaryDataRow, currentRowIdx - 1);
+  const escapedSheetName = sheetName.replace(/'/g, "''");
+
+  // Agregar métricas de totales financieros con fórmulas vivas de Excel
   headers.forEach((h, idx) => {
     const colNum = idx + 1;
-    const hLow = h.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const hLow = h.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     const sumVal = columnSums[colNum];
-    if (typeof sumVal === 'number' && !isNaN(sumVal)) {
-      if (hLow.includes('acordado')) {
+    if (typeof sumVal === "number" && !isNaN(sumVal)) {
+      const colLetter = worksheet.getColumn(colNum).letter;
+      const formulaRef = `=SUM('${escapedSheetName}'!${colLetter}${firstSummaryDataRow}:${colLetter}${lastSummaryDataRow})`;
+      if (hLow.includes("acordado")) {
         summaryKpis.push({
-          label: 'Total Precio Acordado Auditado',
-          val: `$${sumVal.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+          label: "Total Precio Acordado Auditado",
+          val: { formula: formulaRef },
           isMoney: true,
         });
-      } else if (hLow.includes('pagado') || hLow.includes('recaudado')) {
+      } else if (hLow.includes("pagado") || hLow.includes("recaudado")) {
         summaryKpis.push({
-          label: 'Total Recaudado / Pagos Válidos',
-          val: `$${sumVal.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+          label: "Total Recaudado / Pagos Válidos",
+          val: { formula: formulaRef },
           isMoney: true,
         });
-      } else if (hLow.includes('saldo')) {
+      } else if (hLow.includes("saldo")) {
         summaryKpis.push({
-          label: 'Saldo Total Pendiente por Cobrar',
-          val: `$${sumVal.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+          label: "Saldo Total Pendiente por Cobrar",
+          val: { formula: formulaRef },
           isMoney: true,
         });
       }
@@ -727,6 +737,9 @@ export async function exportExecutiveExcel(
 
     const c2 = summarySheet.getCell(`C${sumRowIdx}`);
     c2.value = kpi.val;
+    if (kpi.isMoney) {
+      c2.numFmt = '"$"#,##0.00';
+    }
     c2.font = {
       name: "Segoe UI",
       size: 9.5,
@@ -816,6 +829,13 @@ export function exportExecutivePDF(
     });
   });
 
+  const isWideTable = headers.length >= 10;
+  const thPadding = isWideTable ? "7px 6px" : "10px 12px";
+  const thFontSize = isWideTable ? "8.5px" : "10px";
+  const tdPadding = isWideTable ? "6px 6px" : "8px 12px";
+  const tdFontSize = isWideTable ? "8.5px" : "10px";
+  const totalFontSize = isWideTable ? "9px" : "10.5px";
+
   const headerHtml = headers
     .map((h, i) => {
       const align = isNumericColumn[i]
@@ -823,7 +843,7 @@ export function exportExecutivePDF(
         : isExplicitTextColumn(h)
           ? "text-align: center;"
           : "text-align: left;";
-      return `<th style="padding: 10px 12px; background: #13103C; color: #ffffff; font-size: 10px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; border: 1px solid #2D2B55; ${align}">${h}</th>`;
+      return `<th style="padding: ${thPadding}; background: #13103C; color: #ffffff; font-size: ${thFontSize}; font-weight: bold; text-transform: uppercase; letter-spacing: 0.3px; border: 1px solid #2D2B55; ${align}">${h}</th>`;
     })
     .join("");
 
@@ -850,12 +870,18 @@ export function exportExecutivePDF(
             : isTextCol
               ? "text-align: center;"
               : "text-align: left;";
-          const displayVal = isColNumeric
+          let displayVal = isColNumeric
             ? `$${parsed.formatted}`
             : c !== null && c !== undefined
               ? String(c)
               : "-";
-          return `<td style="padding: 8px 12px; border: 1px solid #e2e8f0; font-size: 10px; color: ${textColor} ${align}">${displayVal}</td>`;
+          if (!isColNumeric && displayVal.includes(" | ")) {
+            displayVal = displayVal
+              .split(" | ")
+              .map((item) => `<div style="white-space: nowrap; line-height: 1.35;">${item}</div>`)
+              .join("");
+          }
+          return `<td style="padding: ${tdPadding}; border: 1px solid #e2e8f0; font-size: ${tdFontSize}; color: ${textColor} ${align} vertical-align: middle;">${displayVal}</td>`;
         })
         .join("");
       return `<tr style="background: ${bg};">${cells}</tr>`;
@@ -866,12 +892,12 @@ export function exportExecutivePDF(
   const totalCellsHtml = headers
     .map((_, colIdx) => {
       if (colIdx === 0) {
-        return `<td style="padding: 10px 12px; font-weight: bold; color: #1E1B4B; border-top: 1.5px solid #4338ca; border-bottom: 2px solid #4338ca; font-size: 10.5px;">Total Registros (${rows.length})</td>`;
+        return `<td style="padding: ${thPadding}; font-weight: bold; color: #1E1B4B; border-top: 1.5px solid #4338ca; border-bottom: 2px solid #4338ca; font-size: ${totalFontSize};">Total Registros (${rows.length})</td>`;
       }
       if (isNumericColumn[colIdx] && columnSums[colIdx] !== undefined) {
-        return `<td style="padding: 10px 12px; font-weight: bold; text-align: right; color: #1E1B4B; border-top: 1.5px solid #4338ca; border-bottom: 2px solid #4338ca; font-size: 11px;">$${columnSums[colIdx].toLocaleString("es-EC", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>`;
+        return `<td style="padding: ${thPadding}; font-weight: bold; text-align: right; color: #1E1B4B; border-top: 1.5px solid #4338ca; border-bottom: 2px solid #4338ca; font-size: ${totalFontSize};">$${columnSums[colIdx].toLocaleString("es-EC", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>`;
       }
-      return `<td style="padding: 10px 12px; border-top: 1.5px solid #4338ca; border-bottom: 2px solid #4338ca;"></td>`;
+      return `<td style="padding: ${thPadding}; border-top: 1.5px solid #4338ca; border-bottom: 2px solid #4338ca;"></td>`;
     })
     .join("");
 
@@ -882,7 +908,7 @@ export function exportExecutivePDF(
       <meta charset="utf-8" />
       <title>${title} - Clear Minds Consultores</title>
       <style>
-        @page { size: landscape; margin: 10mm 12mm; }
+        @page { size: landscape; margin: ${isWideTable ? "8mm 8mm" : "10mm 12mm"}; }
         body {
           font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
           color: #0f172a;
@@ -906,7 +932,7 @@ export function exportExecutivePDF(
         .logo-img {
           height: 48px;
           width: auto;
-          object-contain: contain;
+          object-fit: contain;
         }
         .brand-text {
           font-size: 20px;
