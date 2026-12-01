@@ -56,12 +56,12 @@ jobs:
       - name: Empaquetar Frontend
         run: |
           set -euo pipefail
-          rm -rf .deploy-artifacts
-          mkdir -p .deploy-artifacts
           # Empaquetar el contenido del repo, no la carpeta contenedora.
           # El script remoto extrae directamente en /srv/docker/cmc/web.
+          # El tarball se escribe en RUNNER_TEMP, fuera del arbol que se archiva:
+          # si se creara dentro, tar se leeria a si mismo mientras crece y
+          # fallaria con "file changed as we read it" (exit 1).
           tar --exclude-vcs \
-            --exclude=.deploy-artifacts \
             --exclude=.github \
             --exclude=node_modules \
             --exclude=.pnpm \
@@ -74,9 +74,8 @@ jobs:
             --exclude='*.md' \
             --exclude=CLEANCODE.md \
             --exclude=metadata.json \
-            -czf .deploy-artifacts/cmc-web.tgz .
-          mv .deploy-artifacts/cmc-web.tgz "${GITHUB_WORKSPACE}/cmc-web.tgz"
-          ls -lh "${GITHUB_WORKSPACE}/cmc-web.tgz"
+            -czf "${RUNNER_TEMP}/cmc-web.tgz" .
+          ls -lh "${RUNNER_TEMP}/cmc-web.tgz"
 
       - name: Preparar acceso SSH
         env:
@@ -97,7 +96,7 @@ jobs:
           VPS_USER: ${{ secrets.VPS_USER }}
         run: |
           set -euo pipefail
-          scp -i ~/.ssh/id_deploy cmc-web.tgz "$VPS_USER@$VPS_HOST:/tmp/cmc-web.tgz"
+          scp -i ~/.ssh/id_deploy "${RUNNER_TEMP}/cmc-web.tgz" "$VPS_USER@$VPS_HOST:/tmp/cmc-web.tgz"
           scp -i ~/.ssh/id_deploy deploy/vps-deploy-web.sh "$VPS_USER@$VPS_HOST:/tmp/vps-deploy-web.sh"
 
       - name: Desplegar en VPS
