@@ -2,19 +2,21 @@
 node_modules
 dist
 coverage
+.pnpm
 
 # Control de versiones y CI
 .git
-.gitignore
 .github
 
 # Entornos y secretos
 .env
 .env.*
 
-# Documentación y configuración local
+# Desarrollo local y documentacion
+docker-compose.yml
 docs
+tests
+metadata.json
+CLEANCODE.md
 *.md
-.vscode
-.idea
 *.log

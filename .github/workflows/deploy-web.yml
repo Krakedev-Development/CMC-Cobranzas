@@ -5,7 +5,7 @@ name: deploy-cmc-web
 # estan en .github/workflows del repositorio que recibe el push.
 # El backend se despliega con el workflow deploy-api.yml del repo
 # CMC-Cobranzas-Backend. Comparten el mismo stack de Docker Compose en la VPS,
-# pero cada uno construye y sube solo su parte.
+# pero cada uno construye y sube solo su parte. El lock de la VPS los serializa.
 
 on:
   push:
@@ -19,17 +19,32 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  VPS_STACK_NAME: ${{ secrets.VPS_STACK_NAME || 'cmc' }}
+  VPS_STACK_DIR: ${{ secrets.VPS_STACK_DIR || '/srv/docker/cmc' }}
+  VPS_COMPOSE_PROJECT: ${{ secrets.VPS_COMPOSE_PROJECT || 'cmc' }}
+  DEPLOY_PRUNE_BUILD_CACHE: ${{ vars.DEPLOY_PRUNE_BUILD_CACHE || '1' }}
+  DEPLOY_BUILD_CACHE_MAX_AGE: ${{ vars.DEPLOY_BUILD_CACHE_MAX_AGE || '168h' }}
+
 jobs:
   verificar:
     name: Verificar Frontend
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+
+      # Valida sintaxis y expresiones de los workflows.
+      - name: Validar workflows (actionlint)
+        uses: docker://rhysd/actionlint:1.7.7
+        with:
+          args: -color -shellcheck=
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
-          version: 12.23.0
+          # Sin version: lee packageManager de package.json.
+          run_install: false
 
       - name: Instalar Node.js
         uses: actions/setup-node@v4
@@ -50,6 +65,7 @@ jobs:
     needs: verificar
     runs-on: ubuntu-latest
     environment: production
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -96,22 +112,35 @@ jobs:
           VPS_USER: ${{ secrets.VPS_USER }}
         run: |
           set -euo pipefail
-          scp -i ~/.ssh/id_deploy "${RUNNER_TEMP}/cmc-web.tgz" "$VPS_USER@$VPS_HOST:/tmp/cmc-web.tgz"
-          scp -i ~/.ssh/id_deploy deploy/vps-deploy-web.sh "$VPS_USER@$VPS_HOST:/tmp/vps-deploy-web.sh"
+          scp -i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o BatchMode=yes \
+            "${RUNNER_TEMP}/cmc-web.tgz" "$VPS_USER@$VPS_HOST:/tmp/cmc-web.tgz"
+          scp -i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o BatchMode=yes \
+            deploy/vps-deploy-web.sh "$VPS_USER@$VPS_HOST:/tmp/vps-deploy-web.sh"
 
       - name: Desplegar en VPS
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}
+          RELEASE_ID: ${{ github.sha }}
         run: |
           set -euo pipefail
           # El script remoto necesita el compose del stack, que publica este
           # repo junto con el backend. Lo instala el workflow de la API o el
           # primer despliegue manual.
-          ssh -i ~/.ssh/id_deploy "$VPS_USER@$VPS_HOST" \
-            "test -f /srv/docker/cmc/compose.yml || { echo 'Falta /srv/docker/cmc/compose.yml: ejecuta antes el workflow de la API o el despliegue manual'; exit 3; }
-             chmod +x /tmp/vps-deploy-web.sh
-             bash /tmp/vps-deploy-web.sh /tmp/cmc-web.tgz '${GITHUB_SHA}'"
+          ssh -i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o BatchMode=yes "$VPS_USER@$VPS_HOST" \
+            "install -d -m 750 \"$VPS_STACK_DIR\" && exec flock -w 900 \"$VPS_STACK_DIR/.deploy.lock\" bash -s" <<REMOTE
+          set -eu
+          if [ ! -f "$VPS_STACK_DIR/compose.yml" ]; then
+            echo "Falta $VPS_STACK_DIR/compose.yml: ejecuta antes el workflow de la API o el despliegue manual" >&2
+            exit 3
+          fi
+          chmod 755 /tmp/vps-deploy-web.sh
+          env VPS_STACK_NAME="$VPS_STACK_NAME" VPS_STACK_DIR="$VPS_STACK_DIR" \
+            VPS_COMPOSE_PROJECT="$VPS_COMPOSE_PROJECT" \
+            DEPLOY_PRUNE_BUILD_CACHE="$DEPLOY_PRUNE_BUILD_CACHE" \
+            DEPLOY_BUILD_CACHE_MAX_AGE="$DEPLOY_BUILD_CACHE_MAX_AGE" \
+            bash /tmp/vps-deploy-web.sh /tmp/cmc-web.tgz "$RELEASE_ID"
+          REMOTE
 
       - name: Resumen
         if: success()

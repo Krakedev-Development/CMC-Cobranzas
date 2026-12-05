@@ -9,7 +9,7 @@ set -Eeuo pipefail
 
 TARBALL="${1:?falta tarball}"
 RELEASE_ID="${2:-$(date +%Y%m%d%H%M%S)}"
-STACK_DIR="/srv/docker/${VPS_STACK_NAME:-cmc}"
+STACK_DIR="${VPS_STACK_DIR:-/srv/docker/${VPS_STACK_NAME:-cmc}}"
 COMPOSE_FILE="${STACK_DIR}/compose.yml"
 WEB_DIR="${STACK_DIR}/web"
 NEW_DIR="${STACK_DIR}/web.new"
@@ -107,6 +107,13 @@ if command -v docker >/dev/null 2>&1; then
       docker rmi -f "$img" >/dev/null 2>&1 || true
     fi
   done < <(docker images --format '{{.Repository}}:{{.Tag}}' | grep '^cmc-web:' || true)
+
+  # BuildKit comparte cache entre stacks: se purga solo la no usada y con
+  # antiguedad minima. Desactivable con DEPLOY_PRUNE_BUILD_CACHE=0.
+  if [ "${DEPLOY_PRUNE_BUILD_CACHE:-1}" = "1" ]; then
+    echo "[limpieza] cache de build no usada (until=${DEPLOY_BUILD_CACHE_MAX_AGE:-168h})"
+    docker builder prune -f --filter "until=${DEPLOY_BUILD_CACHE_MAX_AGE:-168h}" 2>&1 | tail -n 3 || true
+  fi
 
   rm -f "$TARBALL" /tmp/vps-deploy-web.sh
 fi
